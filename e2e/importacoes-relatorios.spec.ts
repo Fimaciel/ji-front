@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
 async function entrar(page: import('@playwright/test').Page) {
@@ -10,7 +11,7 @@ async function entrar(page: import('@playwright/test').Page) {
 test.describe('importações e relatórios', () => {
   test('revisa uma planilha e consulta o relatório', async ({ page }) => {
     await entrar(page)
-    await page.getByRole('link', { name: 'Importar transações' }).click()
+    await abrirTela(page, 'Importar transações')
     await page.getByLabel(/Selecionar arquivo/).setInputFiles({
       name: 'extrato.xlsx',
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -21,7 +22,7 @@ test.describe('importações e relatórios', () => {
     await page.getByRole('button', { name: 'Confirmar importação' }).click()
     await expect(page.getByRole('status')).toContainText('2 transações importadas')
 
-    await page.getByRole('link', { name: 'Relatórios' }).click()
+    await abrirTela(page, 'Relatórios')
     await expect(page.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
     await expect(page.getByText('Movimentação por categoria')).toBeVisible()
     await expect(page.getByRole('button', { name: 'PDF' })).toBeEnabled()

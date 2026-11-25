@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from '../componentes/Botao'
 import { CampoFormulario } from '../componentes/CampoFormulario'
@@ -50,6 +50,9 @@ const temas: Array<{
 ]
 
 export function TelaConfiguracoes() {
+  const { hash } = useLocation()
+  const mostrarPerfil = hash !== '#preferencias'
+  const mostrarPreferencias = hash !== '#perfil'
   const navegar = useNavigate()
   const { atualizarUsuario, encerrarConta } = useAutenticacao()
   const { tema, alterarTema, alterandoTema, restaurarTemaLocal } = useTema()
@@ -239,14 +242,14 @@ export function TelaConfiguracoes() {
   return (
     <div className={estilos.pagina}>
       <header className={estilos.introducao}>
-        <p>Conta e preferências</p>
-        <h1>Configurações</h1>
+        <h1>{mostrarPreferencias ? 'Configurações' : 'Perfil'}</h1>
         <span>Gerencie sua identidade, segurança e o comportamento do Ji em um só lugar.</span>
       </header>
 
       {feedback ? <Mensagem tom={feedback.tom}>{feedback.texto}</Mensagem> : null}
 
-      <form onSubmit={formularioPerfil.handleSubmit(salvarPerfil)} noValidate>
+      {mostrarPerfil && <form id="perfil" aria-labelledby="titulo-perfil" onSubmit={formularioPerfil.handleSubmit(salvarPerfil)} noValidate>
+        <h2 id="titulo-perfil" className={estilos.tituloGrupo}>Dados da conta</h2>
         <section className={estilos.secao} aria-labelledby="titulo-dados-pessoais">
           <div className={estilos.cabecalhoSecao}>
             <span className={estilos.iconeSecao}><IconeUsuario tamanho={19} /></span>
@@ -281,8 +284,9 @@ export function TelaConfiguracoes() {
             </div>
           </div>
         </section>
-      </form>
+      </form>}
 
+      {mostrarPreferencias && <>
       <form onSubmit={formularioConfiguracao.handleSubmit(solicitarSalvarConfiguracao)} noValidate>
         <section className={estilos.secao} aria-labelledby="titulo-financeiro">
           <div className={estilos.cabecalhoSecao}>
@@ -348,6 +352,8 @@ export function TelaConfiguracoes() {
           <Botao type="button" className={estilos.botaoPerigo} onClick={() => definirModal('encerrar')}>Encerrar conta</Botao>
         </div>
       </section>
+
+      </>}
 
       {modal === 'configuracao' ? (
         <ModalConfirmacao titulo="Salvar configurações?" descricao="Confira os valores antes de aplicar as preferências financeiras." fechar={() => definirModal(null)} acoes={<><Botao variante="secundario" onClick={() => definirModal(null)}>Cancelar</Botao><Botao carregando={salvandoConfiguracao} onClick={confirmarConfiguracao}>Salvar configurações</Botao></>}>

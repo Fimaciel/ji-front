@@ -3,6 +3,7 @@ import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from '../componentes/Botao'
 import { CampoFormulario } from '../componentes/CampoFormulario'
 import { IconeMais } from '../componentes/Icones'
+import { ModalConfirmacao } from '../componentes/ModalConfirmacao'
 import { Mensagem } from '../componentes/Mensagem'
 import { servicoContextos } from '../servicos/instanciaAutenticacao'
 import type { ContextoGerenciamento } from '../tipos/autenticacao'
@@ -11,6 +12,8 @@ import estilos from './Contextos.module.css'
 export function TelaContextos() {
   const { criarContexto, selecionarContexto } = useAutenticacao()
   const [contextos, definirContextos] = useState<ContextoGerenciamento[]>([])
+  const [novoContexto, definirNovoContexto] = useState(false)
+  const [erroCriacao, definirErroCriacao] = useState('')
   const [nome, definirNome] = useState('')
   const [criando, definirCriando] = useState(false)
   const [carregando, definirCarregando] = useState(true)
@@ -40,13 +43,14 @@ export function TelaContextos() {
     evento.preventDefault()
     if (!nome.trim()) return
     definirCriando(true)
-    definirErro('')
+    definirErroCriacao('')
     try {
       await criarContexto(nome)
+      definirNovoContexto(false)
       definirNome('')
       await carregar()
     } catch {
-      definirErro('Não foi possível criar o contexto.')
+      definirErroCriacao('Não foi possível criar o contexto.')
     } finally {
       definirCriando(false)
     }
@@ -59,24 +63,36 @@ export function TelaContextos() {
 
   return (
     <div className={estilos.pagina}>
-      <header className={estilos.cabecalhoPagina}>
-        <div><p>Organização</p><h1>Meus contextos</h1><span>Separe as finanças pessoais das que você administra com outras pessoas.</span></div>
+      <header className={`${estilos.cabecalhoPagina} ${estilos.cabecalhoComAcao}`}>
+        <div><h1>Meus contextos</h1><span>Gerencie seus contextos pessoais e compartilhados.</span></div>
+        <Botao onClick={() => definirNovoContexto(true)} icone={<IconeMais tamanho={17} />}>Novo contexto</Botao>
       </header>
       {erro ? <Mensagem tom="erro">{erro}</Mensagem> : null}
-      <section className={estilos.painelCriacao} aria-labelledby="titulo-novo-contexto">
-        <div><h2 id="titulo-novo-contexto">Novo contexto compartilhado</h2><p>Você será o administrador inicial.</p></div>
-        <form onSubmit={adicionar}>
-          <CampoFormulario
-            id="nome-contexto"
-            rotulo="Nome do contexto"
-            value={nome}
-            maxLength={80}
-            placeholder="Ex.: Casa, Viagem ou Família"
-            onChange={(evento) => definirNome(evento.target.value)}
-          />
-          <Botao type="submit" carregando={criando} disabled={!nome.trim()} icone={<IconeMais tamanho={17} />}>Criar contexto</Botao>
-        </form>
-      </section>
+      {novoContexto && (
+        <ModalConfirmacao
+          titulo="Novo contexto compartilhado"
+          descricao="Você será o administrador inicial."
+          fechar={() => {
+            if (criando) return
+            definirNome('')
+            definirErroCriacao('')
+            definirNovoContexto(false)
+          }}
+          acoes={<Botao type="submit" form="novo-contexto" carregando={criando} disabled={!nome.trim()}>Criar contexto</Botao>}
+        >
+          <form id="novo-contexto" onSubmit={adicionar}>
+            <CampoFormulario
+              id="nome-contexto"
+              rotulo="Nome do contexto"
+              value={nome}
+              maxLength={80}
+              placeholder="Ex.: Casa, Viagem ou Família"
+              onChange={(evento) => definirNome(evento.target.value)}
+            />
+            {erroCriacao && <Mensagem tom="erro">{erroCriacao}</Mensagem>}
+          </form>
+        </ModalConfirmacao>
+      )}
       <section className={estilos.lista} aria-label="Contextos cadastrados" aria-busy={carregando}>
         {contextos.map((contexto) => (
           <article key={contexto.id} className={estilos.itemLista}>

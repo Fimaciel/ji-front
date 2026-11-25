@@ -35,6 +35,7 @@ describe('fluxos de contextos e convites', () => {
 
     await pessoa.click(screen.getByRole('link', { name: 'Contextos' }))
     await screen.findByRole('heading', { name: 'Meus contextos' })
+    await pessoa.click(screen.getByRole('button', { name: 'Novo contexto' }))
     await pessoa.type(screen.getByLabelText('Nome do contexto'), 'Casa compartilhada')
     await pessoa.click(screen.getByRole('button', { name: 'Criar contexto' }))
     expect((await screen.findAllByText('Casa compartilhada')).length).toBeGreaterThan(0)

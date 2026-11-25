@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
 const SENHA_DEMONSTRACAO = 'Ji@12345'
@@ -13,7 +14,7 @@ test.describe('transações e categorias da Sprint 3', () => {
   test('gerencia uma categoria e uma transação no contexto ativo', async ({ page }) => {
     await entrar(page)
 
-    await page.getByRole('link', { name: 'Categorias' }).click()
+    await abrirTela(page, 'Categorias')
     await expect(page.getByRole('heading', { name: 'Categorias', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Nova categoria' }).click()
     let modal = page.getByRole('dialog', { name: 'Nova categoria' })
@@ -21,7 +22,7 @@ test.describe('transações e categorias da Sprint 3', () => {
     await modal.getByRole('button', { name: 'Criar categoria' }).click()
     await expect(page.getByText('Cursos', { exact: true })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Transações', exact: true }).click()
+    await abrirTela(page, 'Transações')
     await expect(page.getByRole('heading', { name: 'Transações', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Nova transação' }).click()
     modal = page.getByRole('dialog', { name: 'Nova transação' })

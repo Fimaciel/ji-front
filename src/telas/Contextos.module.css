@@ -1,12 +1,12 @@
 .pagina {
-  width: min(100% - 48px, 980px);
+  width: min(100% - 64px, 980px);
   margin: 0 auto;
-  padding: 42px 0 64px;
+  padding: 32px 0 40px;
 }
 
 .cabecalhoPagina { margin-bottom: 26px; }
 .cabecalhoPagina p, .painelCriacao p { margin: 0 0 5px; color: var(--ji-texto-secundario); font-size: 12px; }
-.cabecalhoPagina h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); font-weight: 600; letter-spacing: -.45px; }
+.cabecalhoPagina h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.45px; }
 .cabecalhoPagina span { display: block; margin-top: 7px; color: var(--ji-texto-secundario); font-size: 13px; }
 
 .painelCriacao {
@@ -68,7 +68,7 @@
   background: var(--ji-fundo);
   box-shadow: 0 20px 60px rgb(15 20 30 / 8%);
 }
-.selecaoPainel > svg, .convitePainel > svg { display: block; margin: 0 auto 24px; }
+.selecaoPainel > img, .convitePainel > img { display: block; margin: 0 auto 24px; }
 .selecaoCabecalho { margin-bottom: 22px; text-align: center; }
 .selecaoCabecalho p { margin: 0 0 5px; color: var(--ji-primaria); font-size: 12px; font-weight: 600; }
 .selecaoCabecalho h1 { margin: 0; font-size: 24px; font-weight: 600; }
@@ -126,4 +126,9 @@
   .selecaoPainel, .convitePainel { padding: 24px; }
   .acaoPerigosa { align-items: stretch; flex-direction: column; }
   .painelFormularioVertical form { grid-template-columns: 1fr; }
+}
+
+.cabecalhoComAcao { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+@media (max-width: 599px) {
+  .cabecalhoComAcao { flex-direction: column; }
 }

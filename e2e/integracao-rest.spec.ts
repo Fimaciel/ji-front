@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
 const executarIntegrado = process.env.E2E_REST === 'true'
@@ -51,7 +52,7 @@ test.describe('fluxo REST integrado com back-end e Mailpit', () => {
     await page.getByLabel('E-mail', { exact: true }).fill(email)
     await page.getByLabel('Senha', { exact: true }).fill(senha)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await page.getByRole('link', { name: 'Configurações' }).first().click()
+    await abrirTela(page, 'Configurações')
 
     await page.getByLabel('Salário mensal').fill('725050')
     await page.getByRole('button', { name: 'Revisar e salvar' }).click()
@@ -61,14 +62,14 @@ test.describe('fluxo REST integrado com back-end e Mailpit', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro')
 
     const categoria = `Cursos ${Date.now()}`
-    await page.getByRole('link', { name: 'Categorias' }).click()
+    await abrirTela(page, 'Categorias')
     await page.getByRole('button', { name: 'Nova categoria' }).click()
     let modal = page.getByRole('dialog', { name: 'Nova categoria' })
     await modal.getByLabel('Nome').fill(categoria)
     await modal.getByRole('button', { name: 'Criar categoria' }).click()
     await expect(page.getByText(categoria, { exact: true })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Transações' }).click()
+    await abrirTela(page, 'Transações')
     await page.getByRole('button', { name: 'Nova transação' }).click()
     modal = page.getByRole('dialog', { name: 'Nova transação' })
     await modal.getByLabel('Valor').fill('120,50')
@@ -77,7 +78,7 @@ test.describe('fluxo REST integrado com back-end e Mailpit', () => {
     await modal.getByRole('button', { name: 'Salvar transação' }).click()
     await expect(page.getByText('Curso integrado')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Orçamentos' }).click()
+    await abrirTela(page, 'Orçamentos')
     await page.getByRole('button', { name: 'Novo orçamento' }).click()
     modal = page.getByRole('dialog', { name: 'Novo orçamento' })
     await modal.getByLabel('Categoria').selectOption({ label: categoria })
@@ -85,7 +86,7 @@ test.describe('fluxo REST integrado com back-end e Mailpit', () => {
     await modal.getByRole('button', { name: 'Criar orçamento' }).click()
     await expect(page.getByText('Limite excedido')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Visão geral' }).click()
+    await abrirTela(page, 'Visão geral')
     await expect(page.getByText('Curso integrado')).toBeVisible()
     await expect(page.getByText('R$ 120,50').last()).toBeVisible()
 

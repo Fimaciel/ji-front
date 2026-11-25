@@ -1,7 +1,7 @@
 .pagina {
-  width: min(100% - 56px, 940px);
+  width: min(100% - 64px, 940px);
   margin: 0 auto;
-  padding: 54px 0 80px;
+  padding: 32px 0 40px;
 }
 
 .carregando {
@@ -14,7 +14,7 @@
 
 .introducao { margin-bottom: 34px; }
 .introducao > p { margin: 0 0 7px; color: var(--ji-primaria); font-size: 12px; font-weight: 600; }
-.introducao h1 { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -.7px; }
+.introducao h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.7px; }
 .introducao span { display: block; max-width: 630px; margin-top: 10px; color: var(--ji-texto-secundario); font-size: 14px; line-height: 1.6; }
 
 .pagina > [role="status"],
@@ -121,3 +121,6 @@
   .acaoHorizontal button { width: 100%; }
   .acoesSecao button { width: 100%; }
 }
+
+.tituloGrupo { margin: 0; font-size: 18px; font-weight: 600; }
+.pagina form[id="perfil"] { scroll-margin-top: 76px; margin-bottom: 32px; }

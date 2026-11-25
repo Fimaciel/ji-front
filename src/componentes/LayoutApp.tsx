@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from './Botao'
 import {
@@ -18,11 +18,34 @@ import {
 import { LogoJi } from './LogoJi'
 import estilos from './LayoutApp.module.css'
 
+const titulos = new Map([
+  ['/app', 'Dashboard'],
+  ['/app/transacoes', 'Transações'],
+  ['/app/importacoes', 'Importações'],
+  ['/app/orcamentos', 'Orçamentos'],
+  ['/app/categorias', 'Categorias'],
+  ['/app/relatorios', 'Relatórios'],
+  ['/app/contextos', 'Contextos'],
+  ['/app/convites', 'Meus convites'],
+  ['/app/colaboracao', 'Equipe do contexto'],
+  ['/app/configuracoes', 'Configurações'],
+])
+
 export function LayoutApp() {
   const { sessao, sair, selecionarContexto } = useAutenticacao()
   const navegar = useNavigate()
+  const { pathname, hash } = useLocation()
   const [saindo, definirSaindo] = useState(false)
   const [selecionando, definirSelecionando] = useState('')
+
+  const [recolhida, definirRecolhida] = useState(false)
+  const [menuAberto, definirMenuAberto] = useState(false)
+  const botaoMenu = useRef<HTMLButtonElement>(null)
+
+  function fecharMenu() {
+    definirMenuAberto(false)
+    botaoMenu.current?.focus()
+  }
 
   if (!sessao) return null
 
@@ -51,10 +74,18 @@ export function LayoutApp() {
   return (
     <div className={estilos.aplicacao}>
       <header className={estilos.cabecalho}>
-        <NavLink className={estilos.marca} to="/app" aria-label="Ji — início">
-          <LogoJi tamanho={36} somenteSimbolo />
-          <span className={estilos.nomeMarca}>Ji</span>
-        </NavLink>
+        <button ref={botaoMenu} type="button" className={estilos.botaoMenu} aria-controls="navegacao-principal"
+          aria-expanded={menuAberto} aria-label="Abrir navegação" onClick={() => definirMenuAberto(!menuAberto)}
+          onKeyDown={(evento) => { if (evento.key === 'Escape' && menuAberto) fecharMenu() }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <nav className={estilos.caminho} aria-label="Localização">
+          <NavLink to="/app">Início</NavLink>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{hash === '#perfil' ? 'Perfil' : titulos.get(pathname)}</span>
+        </nav>
         <div className={estilos.acoesCabecalho}>
           <details className={estilos.menuContexto}>
             <summary className={estilos.contexto} aria-label="Contexto ativo">
@@ -85,12 +116,19 @@ export function LayoutApp() {
               <span className={estilos.nomeCurto}>{sessao.usuario.nome}</span>
               <IconeChevronBaixo tamanho={14} />
             </summary>
-            <div className={estilos.menuFlutuante}>
+            <div className={estilos.menuFlutuante} onClick={(evento) => {
+              if (evento.target instanceof Element && evento.target.closest('a')) {
+                evento.currentTarget.closest('details')?.removeAttribute('open')
+              }
+            }}>
               <div className={estilos.identidade}>
                 <strong>{sessao.usuario.nomeCompleto}</strong>
                 <span>{sessao.usuario.email}</span>
               </div>
-              <NavLink className={estilos.atalhoMenu} to="/app/configuracoes">
+              <NavLink className={estilos.atalhoMenu} to="/app/configuracoes#perfil">
+                <IconeUsuario tamanho={17} /> Perfil
+              </NavLink>
+              <NavLink className={estilos.atalhoMenu} to="/app/configuracoes#preferencias">
                 <IconeConfiguracoes tamanho={17} /> Configurações
               </NavLink>
               <Botao
@@ -107,16 +145,25 @@ export function LayoutApp() {
         </div>
       </header>
 
-      <div className={estilos.corpo}>
-        <aside className={estilos.barraLateral} aria-label="Navegação principal">
-          <nav>
+      <div className={`${estilos.corpo} ${recolhida ? estilos.recolhida : ''}`}>
+        {menuAberto && <button type="button" className={estilos.fundoMenu} aria-label="Fechar navegação" onClick={fecharMenu} />}
+        <aside id="navegacao-principal" className={`${estilos.barraLateral} ${menuAberto ? estilos.menuAberto : ''}`}
+          aria-label="Navegação principal" onKeyDown={(evento) => { if (evento.key === 'Escape' && menuAberto) fecharMenu() }}>
+          <div className={estilos.topoLateral}>
+            <NavLink to="/app" aria-label="Ji — início" onClick={() => definirMenuAberto(false)}>
+              <LogoJi tamanho={26} somenteSimbolo />
+            </NavLink>
+            <button type="button" className={estilos.recolher} aria-label={recolhida ? 'Expandir navegação' : 'Recolher navegação'}
+              onClick={() => definirRecolhida(!recolhida)}>{recolhida ? '»' : '«'}</button>
+          </div>
+          <nav onClick={(evento) => { if (evento.target instanceof Element && evento.target.closest('a')) definirMenuAberto(false) }}>
             <NavLink
               to="/app"
               end
               aria-label="Visão geral"
               className={({ isActive }) => `${estilos.itemNavegacao} ${isActive ? estilos.ativo : ''}`}
             >
-              <IconeInicio tamanho={19} /> <span>Visão geral</span>
+              <IconeInicio tamanho={19} /> <span>Dashboard</span>
             </NavLink>
             <NavLink
               to="/app/transacoes"
@@ -165,7 +212,7 @@ export function LayoutApp() {
               aria-label="Meus convites"
               className={({ isActive }) => `${estilos.itemNavegacao} ${isActive ? estilos.ativo : ''}`}
             >
-              <IconeEmail tamanho={19} /> <span>Convites</span>
+              <IconeEmail tamanho={19} /> <span>Meus convites</span>
             </NavLink>
             <NavLink
               to="/app/colaboracao"
@@ -182,7 +229,6 @@ export function LayoutApp() {
               <IconeConfiguracoes tamanho={19} /> <span>Configurações</span>
             </NavLink>
           </nav>
-          <p className={estilos.rodapeLateral}>Seu contexto financeiro permanece isolado e protegido.</p>
         </aside>
         <main className={estilos.principal}>
           <Outlet key={sessao.contextoAtivo.id} />

@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
 const SENHA_DEMONSTRACAO = 'Ji@12345'
@@ -18,7 +19,7 @@ test.describe('dashboard e orçamentos da Sprint 4', () => {
     })).toBeVisible()
     await expect(page.getByText('Supermercado Pão & Cia')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Orçamentos' }).click()
+    await abrirTela(page, 'Orçamentos')
     await expect(page.getByRole('heading', { name: 'Orçamentos', exact: true })).toBeVisible()
     await expect(page.getByText('Atenção: 80% atingido')).toBeVisible()
     await page.getByRole('button', { name: 'Novo orçamento' }).click()

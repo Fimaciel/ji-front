@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
 const SENHA_DEMONSTRACAO = 'Ji@12345'
@@ -12,7 +13,8 @@ async function entrar(page: import('@playwright/test').Page) {
 test.describe('contextos e convites da Sprint 5', () => {
   test('cria, seleciona e acessa convite por link', async ({ page }) => {
     await entrar(page)
-    await page.getByRole('link', { name: 'Contextos' }).click()
+    await abrirTela(page, 'Contextos')
+    await page.getByRole('button', { name: 'Novo contexto' }).click()
     await page.getByLabel('Nome do contexto').fill('Casa compartilhada')
     await page.getByRole('button', { name: 'Criar contexto' }).click()
     await expect(page.getByText('Casa compartilhada').last()).toBeVisible()
@@ -35,11 +37,12 @@ test.describe('contextos e convites da Sprint 5', () => {
 test.describe('colaboração da Sprint 6', () => {
   test('gerencia convite e dependente no contexto compartilhado', async ({ page }) => {
     await entrar(page)
-    await page.getByRole('link', { name: 'Contextos' }).click()
+    await abrirTela(page, 'Contextos')
+    await page.getByRole('button', { name: 'Novo contexto' }).click()
     await page.getByLabel('Nome do contexto').fill('Casa em conjunto')
     await page.getByRole('button', { name: 'Criar contexto' }).click()
     await page.getByRole('button', { name: 'Selecionar' }).click()
-    await page.getByRole('link', { name: 'Equipe do contexto' }).click()
+    await abrirTela(page, 'Equipe do contexto')
 
     await expect(page.getByText('Filipe Maciel Lopes (você)')).toBeVisible()
     await page.getByRole('tab', { name: 'Convites enviados' }).click()

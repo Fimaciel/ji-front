@@ -21,6 +21,7 @@ async function entrarECriarContexto(pessoa: ReturnType<typeof usuario.setup>) {
   await pessoa.type(await screen.findByLabelText('Senha'), 'Ji@12345')
   await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
   await pessoa.click(await screen.findByRole('link', { name: 'Contextos' }))
+  await pessoa.click(screen.getByRole('button', { name: 'Novo contexto' }))
   await pessoa.type(screen.getByLabelText('Nome do contexto'), 'Casa em conjunto')
   await pessoa.click(screen.getByRole('button', { name: 'Criar contexto' }))
   await pessoa.click(await screen.findByRole('button', { name: 'Selecionar' }))

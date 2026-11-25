@@ -1,3 +1,4 @@
+import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
 const SENHA_DEMONSTRACAO = 'Ji@12345'
@@ -6,7 +7,7 @@ async function entrar(page: import('@playwright/test').Page) {
   await page.goto('/entrar')
   await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.getByRole('link', { name: 'Configurações' }).first().click()
+  await abrirTela(page, 'Configurações')
   await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible()
 }
 
