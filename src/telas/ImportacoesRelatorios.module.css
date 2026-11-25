@@ -1,17 +1,17 @@
 .pagina {
-  width: min(100% - 48px, 1180px);
+  width: min(100% - 64px, 1180px);
   margin: 0 auto;
-  padding: 42px 0 64px;
+  padding: 32px 0 40px;
 }
 
 .cabecalho { margin-bottom: 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .cabecalho p, .secaoTitulo p { margin: 0 0 5px; color: var(--ji-texto-secundario); font-size: 11px; }
-.cabecalho h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); font-weight: 600; letter-spacing: -.45px; }
+.cabecalho h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.45px; }
 .cabecalho span { display: block; margin-top: 7px; color: var(--ji-texto-secundario); font-size: 13px; }
 .acoesCabecalho { display: flex; gap: 8px; }
 
 .gradeImportacao { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, .75fr); gap: 28px; }
-.painel, .historico { border-top: 2px solid var(--ji-texto); background: var(--ji-fundo); }
+.painel, .historico { border-top: 1px solid var(--ji-borda-suave); background: var(--ji-fundo); }
 .secaoTitulo { padding: 17px 0 14px; border-bottom: 1px solid var(--ji-borda-suave); }
 .secaoTitulo h2 { margin: 0; font-size: 16px; font-weight: 600; }
 

@@ -1,7 +1,7 @@
 .pagina {
-  width: min(100% - 48px, 1180px);
+  width: min(100% - 64px, 1180px);
   margin: 0 auto;
-  padding: 42px 0 64px;
+  padding: 32px 0 40px;
 }
 
 .cabecalhoPagina {
@@ -20,7 +20,7 @@
 
 .cabecalhoPagina h1 {
   margin: 0;
-  font-size: clamp(25px, 3vw, 32px);
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -.45px;
 }
@@ -153,9 +153,9 @@
   vertical-align: middle;
 }
 
-.valorPositivo { color: var(--ji-positiva) !important; font-variant-numeric: tabular-nums; font-weight: 500; }
+.valorPositivo { color: var(--ji-positiva) !important; font-family: var(--ji-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 .valorPositivo .tipoMovimento { background: var(--ji-positiva-suave); }
-.valorNegativo { color: var(--ji-texto) !important; font-variant-numeric: tabular-nums; font-weight: 500; }
+.valorNegativo { color: var(--ji-texto) !important; font-family: var(--ji-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 .valorNegativo .tipoMovimento { background: var(--ji-negativa-suave); color: var(--ji-negativa); }
 
 .acoesLinha,
@@ -459,4 +459,16 @@
 @media (max-width: 459px) {
   .filtros { grid-template-columns: 1fr; }
   .busca { grid-column: 1; }
+}
+
+@media (max-width: 599px) {
+  .modal::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: var(--ji-borda);
+  }
 }

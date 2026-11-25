@@ -138,7 +138,6 @@ export function TelaImportacoes() {
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
         <div>
-          <p>Movimentação do contexto ativo</p>
           <h1>Importar transações</h1>
           <span>Revise os registros antes de adicioná-los ao Ji.</span>
         </div>

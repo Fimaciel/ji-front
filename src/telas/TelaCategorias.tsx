@@ -129,7 +129,6 @@ export function TelaCategorias() {
     <div className={estilos.pagina}>
       <header className={estilos.cabecalhoPagina}>
         <div>
-          <p>Organização do contexto ativo</p>
           <h1>Categorias</h1>
           <span>Categorias padrão são globais; as personalizadas pertencem a este contexto.</span>
         </div>

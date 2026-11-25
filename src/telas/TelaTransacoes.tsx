@@ -187,7 +187,6 @@ export function TelaTransacoes() {
     <div className={estilos.pagina}>
       <header className={estilos.cabecalhoPagina}>
         <div>
-          <p>Movimentação do contexto ativo</p>
           <h1>Transações</h1>
           <span>{pagina.totalItens} {pagina.totalItens === 1 ? 'registro encontrado' : 'registros encontrados'}</span>
         </div>

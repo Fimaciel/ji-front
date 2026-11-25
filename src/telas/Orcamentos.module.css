@@ -1,14 +1,14 @@
-.pagina { width: min(100% - 48px, 1180px); margin: 0 auto; padding: 42px 0 64px; }
+.pagina { width: min(100% - 64px, 1180px); margin: 0 auto; padding: 32px 0 40px; }
 .cabecalhoPagina { margin-bottom: 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .cabecalhoPagina p { margin: 0 0 5px; color: var(--ji-texto-secundario); font-size: 12px; }
-.cabecalhoPagina h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); font-weight: 600; letter-spacing: -.45px; }
+.cabecalhoPagina h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.45px; }
 .cabecalhoPagina > div > span { display: block; margin-top: 7px; color: var(--ji-texto-secundario); font-size: 13px; }
 .acoesCabecalho { display: flex; align-items: flex-end; gap: 9px; }
 .acoesCabecalho label { display: grid; gap: 5px; }
 .acoesCabecalho label span { color: var(--ji-texto-secundario); font-size: 10px; }
 .acoesCabecalho input { min-height: 42px; padding: 0 10px; border: 1px solid var(--ji-borda); border-radius: 8px; background: var(--ji-fundo); color: var(--ji-texto); font-size: 12px; }
 
-.resumo { margin: 22px 0 32px; border-top: 2px solid var(--ji-texto); border-bottom: 1px solid var(--ji-borda); display: grid; grid-template-columns: minmax(320px, 1.2fr) 1fr; background: var(--ji-fundo); }
+.resumo { margin: 22px 0 32px; border-top: 1px solid var(--ji-borda-suave); border-bottom: 1px solid var(--ji-borda); display: grid; grid-template-columns: minmax(320px, 1.2fr) 1fr; background: var(--ji-fundo); }
 .medidorGeral { min-height: 150px; padding: 23px 26px; border-right: 1px solid var(--ji-borda); display: flex; align-items: center; gap: 20px; }
 .anel { --progresso: 0deg; width: 84px; height: 84px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; background: conic-gradient(var(--ji-positiva) var(--progresso), var(--ji-trilho) 0); position: relative; }
 .anel::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--ji-fundo); }
@@ -21,9 +21,9 @@
 .resumo dl { margin: 0; padding: 20px 27px; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 20px; }
 .resumo dl div:first-child { grid-column: 1 / -1; padding-bottom: 15px; border-bottom: 1px solid var(--ji-borda-suave); }
 .resumo dt { color: var(--ji-texto-secundario); font-size: 10px; }
-.resumo dd { margin: 6px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumo dd { margin: 6px 0 0; font-size: 16px; font-weight: 600; font-family: var(--ji-mono); font-variant-numeric: tabular-nums; }
 
-.lista { border-top: 2px solid var(--ji-texto); }
+.lista { border-top: 1px solid var(--ji-borda-suave); }
 .lista > header,
 .lista article { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(220px, 1.2fr) 190px 78px; align-items: center; gap: 18px; }
 .lista > header { padding: 11px 14px; border-bottom: 1px solid var(--ji-borda); color: var(--ji-texto-secundario); font-size: 10px; letter-spacing: .35px; }

@@ -173,7 +173,6 @@ export function TelaOrcamentos() {
     <div className={estilos.pagina}>
       <header className={estilos.cabecalhoPagina}>
         <div>
-          <p>Planejamento do contexto ativo</p>
           <h1>Orçamentos</h1>
           <span>Defina limites mensais e acompanhe o consumo por categoria.</span>
         </div>

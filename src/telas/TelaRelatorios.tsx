@@ -105,7 +105,6 @@ export function TelaRelatorios() {
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
         <div>
-          <p>Análise financeira</p>
           <h1>Relatórios</h1>
           <span>Consulte o período e exporte os dados em PDF ou XLSX.</span>
         </div>

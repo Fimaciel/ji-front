@@ -135,7 +135,7 @@ export function TelaApp() {
         <div>
           <p>Olá, {sessao.usuario.nome}</p>
           <h1>Visão geral</h1>
-          <span>{sessao.contextoAtivo.nome} · atualizado automaticamente a cada 2 segundos</span>
+          <span>{sessao.contextoAtivo.nome}</span>
         </div>
         <div className={estilos.acoesCabecalho}>
           <label>
@@ -167,7 +167,7 @@ export function TelaApp() {
               <strong className={dashboard.saldo < 0 ? estilos.negativo : ''}>
                 {moeda.format(dashboard.saldo)}
               </strong>
-              <small>{formatarMes(mes)}</small>
+              <small>{taxaDisponivel.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% disponível</small>
             </div>
             <div className={estilos.indicador}>
               <span><i className={estilos.iconeEntrada}><IconeSetaCima tamanho={14} /></i>Entradas</span>
@@ -176,10 +176,6 @@ export function TelaApp() {
             <div className={estilos.indicador}>
               <span><i className={estilos.iconeSaida}><IconeSetaBaixo tamanho={14} /></i>Saídas</span>
               <strong>{moeda.format(dashboard.totalSaidas)}</strong>
-            </div>
-            <div className={estilos.indicador}>
-              <span><i className={estilos.iconeTaxa}>%</i>Disponível</span>
-              <strong>{taxaDisponivel.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</strong>
             </div>
           </section>
 
