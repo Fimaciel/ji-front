@@ -312,3 +312,9 @@
   }
 
 }
+
+@media (max-width: 639px) {
+  .paginaAutenticacao { padding-inline: 28px; }
+  .logoAutenticacao { margin-bottom: 32px; }
+  .subtitulo { font-size: 14px; }
+}

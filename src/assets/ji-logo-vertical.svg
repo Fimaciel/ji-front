@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="240" height="360" fill="#1A1A1A" aria-label="Ji — Diamante (vertical empilhado)">
+
+  <g transform="translate(10, 0)">
+    <path d="M 50 6 L 94 50 Q 70 38 50 50 T 6 50 Z"></path>
+    <path d="M 6 54 Q 30 42 50 54 T 94 54 L 50 94 Z"></path>
+  </g>
+
+  <g transform="translate(26, 116) scale(0.62)">
+    <path d="M 8 4 L 50 4 L 50 60 Q 50 88 27 88 Q 4 88 4 60 L 4 54 L 22 54 L 22 60 Q 22 72 27 72 Q 32 72 32 60 L 32 4 Z"></path>
+    <rect x="80" y="4" width="22" height="22" rx="3"></rect>
+    <rect x="80" y="32" width="22" height="56" rx="3"></rect>
+  </g>
+</svg>

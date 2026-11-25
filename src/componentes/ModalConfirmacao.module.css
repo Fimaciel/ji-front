@@ -5,8 +5,7 @@
   padding: 20px;
   display: grid;
   place-items: center;
-  background: rgb(10 10 10 / 54%);
-  backdrop-filter: blur(2px);
+  background: var(--ji-overlay);
 }
 
 .modal {

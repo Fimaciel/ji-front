@@ -26,12 +26,15 @@
   --ji-aviso: #f59e0b;
   --ji-aviso-suave: #fef5e7;
   --ji-sombra-menu: 0 18px 48px rgb(15 20 30 / 14%);
+  --ji-overlay: rgb(15 20 30 / 36%);
+  --ji-mono: "JetBrains Mono", ui-monospace, monospace;
   --ji-foco: 0 0 0 3px rgb(225 29 72 / 16%);
 
   color-scheme: light;
 }
 
 [data-tema="escuro"] {
+  --ji-overlay: rgb(0 0 0 / 60%);
   --ji-fundo: #0f0f0f;
   --ji-fundo-suave: #1a1a1a;
   --ji-fundo-mudo: #1a1a1a;
