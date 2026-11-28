@@ -34,6 +34,70 @@ test.describe('contextos e convites da Sprint 5', () => {
   })
 })
 
+test.describe('seletor de contexto no cabeçalho', () => {
+  test('mantém o nome e o papel separados do chevron em desktop e mobile', async ({ page }, testInfo) => {
+    await entrar(page)
+    await abrirTela(page, 'Contextos')
+    await page.getByRole('button', { name: 'Novo contexto' }).click()
+    const nomeLongo = 'Casa compartilhada com nome longo para conferir o espaço do indicador visual'
+    await page.getByLabel('Nome do contexto').fill(nomeLongo)
+    await page.getByRole('button', { name: 'Criar contexto' }).click()
+    await page.getByRole('button', { name: 'Selecionar' }).click()
+    await expect(page.getByLabel('Contexto ativo')).toContainText(nomeLongo)
+
+    await abrirTela(page, 'Visão geral')
+    const seletor = page.locator('summary[aria-label="Contexto ativo"]')
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport)
+      await expect(seletor).toBeVisible()
+      const verificacao = await seletor.evaluate((summary) => {
+        const seta = summary.querySelector('svg')!.getBoundingClientRect()
+        const textos = [...summary.querySelectorAll('span, small')].map((elemento) => {
+          const caixa = elemento.getBoundingClientRect()
+          const faixa = document.createRange()
+          const fragmentos: Array<{ esquerda: number; direita: number }> = []
+          const walker = document.createTreeWalker(elemento, NodeFilter.SHOW_TEXT)
+          let caracteresVisiveis = 0
+          while (walker.nextNode()) {
+            const texto = walker.currentNode
+            for (let indice = 0; indice < texto.textContent!.length; indice += 1) {
+              faixa.setStart(texto, indice)
+              faixa.setEnd(texto, indice + 1)
+              let visivel = false
+              for (const retangulo of [...faixa.getClientRects()]) {
+                if (retangulo.width === 0 || retangulo.height === 0
+                  || retangulo.right <= caixa.left || retangulo.left >= caixa.right
+                  || retangulo.bottom <= caixa.top || retangulo.top >= caixa.bottom) continue
+                visivel = true
+                fragmentos.push({
+                  esquerda: Math.max(retangulo.left, caixa.left),
+                  direita: Math.min(retangulo.right, caixa.right),
+                })
+              }
+              if (visivel && !/\s/.test(texto.textContent![indice])) caracteresVisiveis += 1
+            }
+          }
+          const caracteresNecessarios = [...elemento.textContent!].filter((caractere) => !/\s/.test(caractere)).length
+          return { rotulo: elemento.tagName, fragmentos, caracteresVisiveis, caracteresNecessarios }
+        })
+        return { setaEsquerda: seta.left, textos }
+      })
+
+      expect(verificacao.textos.every(({ fragmentos }) => fragmentos.length > 0)).toBe(true)
+      for (const texto of verificacao.textos) {
+        if (texto.rotulo === 'SMALL') expect(texto.caracteresVisiveis).toBe(texto.caracteresNecessarios)
+        const bordaDireitaTexto = Math.max(...texto.fragmentos.map(({ direita }) => direita))
+        expect(bordaDireitaTexto).toBeLessThanOrEqual(verificacao.setaEsquerda - 4)
+      }
+      await expect(seletor).toHaveAccessibleDescription(`${nomeLongo}, compartilhado, papel administrador`)
+      await testInfo.attach(`seletor-contexto-${viewport.width}px`, {
+        body: await seletor.locator('xpath=ancestor::header[1]').screenshot(),
+        contentType: 'image/png',
+      })
+    }
+  })
+})
+
 test.describe('colaboração da Sprint 6', () => {
   test('gerencia convite e dependente no contexto compartilhado', async ({ page }) => {
     await entrar(page)

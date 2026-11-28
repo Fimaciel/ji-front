@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from './Botao'
@@ -41,6 +41,7 @@ export function LayoutApp() {
   const [recolhida, definirRecolhida] = useState(false)
   const [menuAberto, definirMenuAberto] = useState(false)
   const botaoMenu = useRef<HTMLButtonElement>(null)
+  const descricaoContextoId = useId()
 
   function fecharMenu() {
     definirMenuAberto(false)
@@ -88,11 +89,14 @@ export function LayoutApp() {
         </nav>
         <div className={estilos.acoesCabecalho}>
           <details className={estilos.menuContexto}>
-            <summary className={estilos.contexto} aria-label="Contexto ativo">
+            <summary className={estilos.contexto} aria-label="Contexto ativo" aria-describedby={descricaoContextoId}>
               <span>{sessao.contextoAtivo.nome}</span>
               <small>{sessao.contextoAtivo.tipo} · {sessao.contextoAtivo.papel}</small>
               <IconeChevronBaixo tamanho={14} />
             </summary>
+            <span id={descricaoContextoId} className={estilos.somenteLeitor}>
+              {sessao.contextoAtivo.nome}, {sessao.contextoAtivo.tipo.toLocaleLowerCase('pt-BR')}, papel {sessao.contextoAtivo.papel.toLocaleLowerCase('pt-BR')}
+            </span>
             <div className={estilos.listaContextos}>
               <p>Trocar contexto</p>
               {sessao.contextos.map((contexto) => (

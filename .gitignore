@@ -40,3 +40,5 @@ Thumbs.db
 AGENTS.md
 .codex
 .agents
+
+.agentflow/runs/

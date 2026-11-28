@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import {
@@ -36,9 +36,18 @@ function formatarData(data: string) {
 }
 
 function GraficoFluxo({ dados }: { dados: FluxoDiario[] }) {
-  if (dados.length === 0) {
+  const descricaoId = useId()
+  const dadosOrdenados = dados
+    .map((dia) => ({ ...dia, instante: Date.parse(`${dia.data}T00:00:00Z`) }))
+    .filter(({ instante, entradas, saidas }) =>
+      Number.isFinite(instante) && Number.isFinite(entradas) && Number.isFinite(saidas)
+        && entradas >= 0 && saidas >= 0,
+    )
+    .sort((a, b) => a.instante - b.instante)
+
+  if (dadosOrdenados.length === 0) {
     return (
-      <div className={estilos.estadoGrafico}>
+      <div className={estilos.estadoGrafico} role="status">
         <IconeTransacoes tamanho={22} />
         <strong>O fluxo aparece com as primeiras movimentações</strong>
         <span>Registre uma entrada ou saída neste mês.</span>
@@ -46,46 +55,69 @@ function GraficoFluxo({ dados }: { dados: FluxoDiario[] }) {
     )
   }
 
-  const acumulados = dados.reduce<Array<FluxoDiario & {
-    entradasAcumuladas: number
-    saidasAcumuladas: number
-  }>>((anteriores, dia) => {
-    const anterior = anteriores.at(-1)
-    return [...anteriores, {
-      ...dia,
-      entradasAcumuladas: (anterior?.entradasAcumuladas ?? 0) + dia.entradas,
-      saidasAcumuladas: (anterior?.saidasAcumuladas ?? 0) + dia.saidas,
-    }]
-  }, [])
-  const entradasAcumuladas = acumulados.at(-1)?.entradasAcumuladas ?? 0
-  const saidasAcumuladas = acumulados.at(-1)?.saidasAcumuladas ?? 0
-  const maior = Math.max(entradasAcumuladas, saidasAcumuladas, 1)
-  const largura = 720
-  const altura = 224
-  const margem = 18
-  const pontos = (chave: 'entradasAcumuladas' | 'saidasAcumuladas') => acumulados
-    .map((dia, indice) => {
-      const x = dados.length === 1
-        ? largura / 2
-        : margem + (indice / (dados.length - 1)) * (largura - margem * 2)
-      const y = altura - margem - (dia[chave] / maior) * (altura - margem * 2)
-      return `${x},${y}`
+  const primeiroDia = dadosOrdenados[0]
+  const ultimoDia = dadosOrdenados[dadosOrdenados.length - 1]
+  const intervalo = ultimoDia.instante - primeiroDia.instante
+  const margemGrafico = 6
+  const acumulados: Array<{ data: string; x: number; entradas: number; saidas: number }> = []
+  let entradasCentavos = 0
+  let saidasCentavos = 0
+  for (const dia of dadosOrdenados) {
+    entradasCentavos += Math.round(dia.entradas * 100)
+    saidasCentavos += Math.round(dia.saidas * 100)
+    acumulados.push({
+      data: dia.data,
+      x: intervalo === 0
+        ? 50
+        : margemGrafico + ((dia.instante - primeiroDia.instante) / intervalo) * (100 - margemGrafico * 2),
+      entradas: entradasCentavos,
+      saidas: saidasCentavos,
     })
+  }
+  const maior = Math.max(entradasCentavos, saidasCentavos) || 100
+  const altura = (valor: number) => margemGrafico + (1 - valor / maior) * (100 - margemGrafico * 2)
+  const pontos = (chave: 'entradas' | 'saidas') => acumulados
+    .map((dia) => `${dia.x},${altura(dia[chave])}`)
     .join(' ')
+  const resumoAcessivel = acumulados.map((dia) =>
+    `${formatarData(dia.data)}, entradas acumuladas ${moeda.format(dia.entradas / 100)}, saídas acumuladas ${moeda.format(dia.saidas / 100)}.`,
+  ).join(' ')
+  const niveis = maior === 1 ? [maior, 0] : [maior, maior / 2, 0]
 
   return (
     <div className={estilos.grafico}>
-      <svg viewBox={`0 0 ${largura} ${altura}`} role="img" aria-label="Evolução acumulada de entradas e saídas no mês">
-        {[0.25, 0.5, 0.75].map((proporcao) => (
-          <line key={proporcao} x1="0" x2={largura} y1={altura * proporcao} y2={altura * proporcao} />
-        ))}
-        <polyline className={estilos.linhaEntradas} points={pontos('entradasAcumuladas')} />
-        <polyline className={estilos.linhaSaidas} points={pontos('saidasAcumuladas')} />
-      </svg>
+      <div className={estilos.gradeGrafico}>
+        <div className={estilos.eixoValores} aria-hidden="true">
+          {niveis.map((nivel) => <span key={nivel}>{moeda.format(nivel / 100)}</span>)}
+        </div>
+        <svg className={estilos.plotagem} role="img"
+          aria-label="Evolução acumulada de entradas e saídas no mês" aria-describedby={descricaoId}>
+          <desc id={descricaoId}>{resumoAcessivel}</desc>
+          {niveis.map((nivel) => (
+            <line key={nivel} x1="0%" x2="100%" y1={`${altura(nivel)}%`} y2={`${altura(nivel)}%`} />
+          ))}
+          <line x1="0%" x2="0%" y1="0%" y2="100%" />
+          <svg className={estilos.seriesGrafico} viewBox="0 0 100 100"
+            preserveAspectRatio="none" width="100%" height="100%">
+            <polyline className={estilos.linhaEntradas} points={pontos('entradas')} />
+            <polyline className={estilos.linhaSaidas} points={pontos('saidas')} />
+          </svg>
+          {acumulados.map((dia) => (
+            <g key={dia.data}>
+              <rect className={estilos.marcadorSaidas} x={`${dia.x}%`} y={`${altura(dia.saidas)}%`}
+                width="10" height="10" rx="1" />
+              <circle className={estilos.marcadorEntradas} cx={`${dia.x}%`} cy={`${altura(dia.entradas)}%`} r="3" />
+            </g>
+          ))}
+        </svg>
+        <div className={estilos.eixoDatas} aria-hidden="true">
+          <span>{formatarData(primeiroDia.data)}</span>
+          {intervalo > 0 ? <span>{formatarData(ultimoDia.data)}</span> : null}
+        </div>
+      </div>
       <div className={estilos.legendaGrafico}>
-        <span><i className={estilos.marcaEntradas} />Entradas acumuladas</span>
-        <span><i className={estilos.marcaSaidas} />Saídas acumuladas</span>
-        <small>{formatarData(dados[0].data)} — {formatarData(dados.at(-1)!.data)}</small>
+        <span><i className={estilos.marcaEntradas} aria-hidden="true" />Entradas acumuladas</span>
+        <span><i className={estilos.marcaSaidas} aria-hidden="true" />Saídas acumuladas</span>
       </div>
     </div>
   )
@@ -183,7 +215,7 @@ export function TelaApp() {
             <section className={estilos.painelFluxo}>
               <header>
                 <div><p>Movimento acumulado</p><h2>Fluxo do mês</h2></div>
-                <span>{dashboard.fluxoDiario.length} dias com registros</span>
+                <span>{dashboard.fluxoDiario.length} {dashboard.fluxoDiario.length === 1 ? 'dia' : 'dias'} com registros</span>
               </header>
               <GraficoFluxo dados={dashboard.fluxoDiario} />
             </section>
@@ -191,21 +223,26 @@ export function TelaApp() {
             <section className={estilos.painelCategorias}>
               <header><p>Concentração das saídas</p><h2>Principais categorias</h2></header>
               {dashboard.principaisCategorias.length === 0 ? (
-                <div className={estilos.estadoCategorias}>Nenhuma saída registrada no período.</div>
+                <div className={estilos.estadoCategorias} role="status">Nenhuma saída registrada no período.</div>
               ) : (
                 <ol>
-                  {dashboard.principaisCategorias.map((categoria, indice) => (
-                    <li key={categoria.categoriaId}>
-                      <div>
-                        <span><b>{String(indice + 1).padStart(2, '0')}</b>{categoria.categoriaNome}</span>
-                        <strong>{moeda.format(categoria.total)}</strong>
-                      </div>
-                      <span className={estilos.trilhoCategoria}>
-                        <i style={{ width: `${Math.min(categoria.percentual, 100)}%` }} />
-                      </span>
-                      <small>{categoria.percentual.toLocaleString('pt-BR')}% das saídas</small>
-                    </li>
-                  ))}
+                  {dashboard.principaisCategorias.map((categoria, indice) => {
+                    const percentual = Number.isFinite(categoria.percentual)
+                      ? Math.max(0, Math.min(categoria.percentual, 100))
+                      : 0
+                    return (
+                      <li key={categoria.categoriaId}>
+                        <div>
+                          <span><b>{String(indice + 1).padStart(2, '0')}</b>{categoria.categoriaNome}</span>
+                          <strong>{moeda.format(categoria.total)}</strong>
+                        </div>
+                        <span className={estilos.trilhoCategoria} aria-hidden="true">
+                          <i style={{ width: `${percentual}%` }} />
+                        </span>
+                        <small>{percentual.toLocaleString('pt-BR')}% das saídas</small>
+                      </li>
+                    )
+                  })}
                 </ol>
               )}
             </section>
