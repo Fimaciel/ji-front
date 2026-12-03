@@ -32,6 +32,7 @@ export interface ServicoFinanceiro {
   editarOrcamento(orcamentoId: string, entrada: EntradaOrcamento): Promise<Orcamento>
   excluirOrcamento(orcamentoId: string): Promise<void>
   analisarImportacao(arquivo: File): Promise<AnaliseImportacao>
+  obterModeloImportacao(): Promise<ArquivoDownload>
   confirmarImportacao(entrada: EntradaConfirmacaoImportacao): Promise<ImportacaoArquivo>
   listarImportacoes(): Promise<ImportacaoArquivo[]>
   desfazerUltimaImportacao(): Promise<ImportacaoArquivo>

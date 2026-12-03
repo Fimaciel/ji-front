@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServicoFinanceiroMock, reiniciarFinanceiroMock } from '../mocks/ServicoFinanceiroMock'
 import { dataLocalIso } from '../servicos/dataLocal'
 
@@ -8,6 +8,7 @@ describe('serviço financeiro mock', () => {
   const servico = new ServicoFinanceiroMock()
 
   beforeEach(() => reiniciarFinanceiroMock())
+  afterEach(() => vi.useRealTimers())
 
   it('gerencia categorias personalizadas e protege nomes já disponíveis', async () => {
     const iniciais = await servico.listarCategorias()
@@ -71,7 +72,24 @@ describe('serviço financeiro mock', () => {
     expect(dashboard.principaisCategorias[0]).toMatchObject({
       categoriaNome: 'Mercado', total: 184.5, percentual: 100,
     })
-    expect(dashboard.transacoesRecentes[0].descricao).toBe('Supermercado Pão & Cia')
+    expect(dashboard.transacoesRecentes).toContainEqual(expect.objectContaining({
+      descricao: 'Supermercado Pão & Cia',
+    }))
+  })
+
+  it.each([
+    ['primeiro dia', new Date(2026, 11, 1, 12), '2026-12'],
+    ['segundo dia', new Date(2026, 11, 2, 12), '2026-12'],
+  ])('mantém o salário demonstrativo no mês atual no %s', async (_nome, agora, mes) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(agora)
+    reiniciarFinanceiroMock()
+
+    const carregamento = servico.obterDashboard(mes)
+    await vi.runAllTimersAsync()
+    const dashboard = await carregamento
+
+    expect(dashboard.totalEntradas).toBe(3500)
   })
 
   it('gerencia orçamentos e recalcula os alertas pelo consumo', async () => {

@@ -923,6 +923,26 @@ export class ServicoRest implements ServicoAutenticacao, ServicoConta, ServicoFi
     }
   }
 
+  async obterModeloImportacao(): Promise<ArquivoDownload> {
+    const resposta = await this.buscarAutenticado('/api/v1/importacoes/modelo')
+    const tipoConteudo = (resposta.headers.get('Content-Type') ?? '').split(';', 1)[0].trim().toLowerCase()
+    if (tipoConteudo !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+      throw new ErroApi('tipo-arquivo-invalido', 'O servidor não retornou um arquivo XLSX.')
+    }
+    const disposicao = resposta.headers.get('Content-Disposition') ?? ''
+    const utf8 = disposicao.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+    const simples = disposicao.match(/filename="?([^";]+)"?/i)?.[1]
+    let nome = 'modelo-importacao.xlsx'
+    try {
+      const nomeInformado = utf8 ? decodeURIComponent(utf8) : simples
+      const nomeBase = nomeInformado?.split(/[\\/]/).pop()?.replace(/[^\w.-]/g, '_')
+      if (nomeBase && /^[\w.-]+\.xlsx$/i.test(nomeBase)) nome = nomeBase
+    } catch {
+      // Cabeçalho inválido mantém o nome fixo do modelo.
+    }
+    return { conteudo: await resposta.blob(), nome }
+  }
+
   private async requisitar<T = void>(
     caminho: string,
     opcoes: RequestInit = {},

@@ -1,12 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import usuario from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from '../App'
 import { ProvedorAutenticacao } from '../autenticacao/ProvedorAutenticacao'
 import { reiniciarAutenticacaoMock } from '../mocks/ServicoAutenticacaoMock'
 import { reiniciarFinanceiroMock } from '../mocks/ServicoFinanceiroMock'
-import { servicoAutenticacao } from '../servicos/instanciaAutenticacao'
+import { servicoAutenticacao, servicoFinanceiro } from '../servicos/instanciaAutenticacao'
 import { ProvedorTema } from '../tema/ProvedorTema'
 
 function renderizar(caminho: string) {
@@ -18,6 +18,11 @@ function renderizar(caminho: string) {
 }
 
 describe('importações e relatórios', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   beforeEach(async () => {
     reiniciarAutenticacaoMock()
     reiniciarFinanceiroMock()
@@ -44,6 +49,46 @@ describe('importações e relatórios', () => {
     const modal = await screen.findByRole('dialog', { name: 'Desfazer a última importação?' })
     await pessoa.click(within(modal).getByRole('button', { name: 'Desfazer importação' }))
     expect(await screen.findByRole('status')).toHaveTextContent('última importação foi desfeita')
+  })
+
+  it('apresenta feedback acessível quando o modelo não está disponível no mock', async () => {
+    const pessoa = usuario.setup()
+    renderizar('/app/importacoes')
+
+    await pessoa.click(await screen.findByRole('button', { name: 'Baixar modelo XLSX' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O modelo XLSX está disponível quando conectado à API.')
+    expect(screen.getByRole('button', { name: 'Baixar modelo XLSX' })).toBeEnabled()
+  })
+
+  it('inicia o download e expõe o estado pendente', async () => {
+    const pessoa = usuario.setup()
+    let concluirDownload: ((arquivo: { conteudo: Blob; nome: string }) => void) | undefined
+    vi.spyOn(servicoFinanceiro, 'obterModeloImportacao').mockReturnValue(new Promise((resolve) => {
+      concluirDownload = resolve
+    }))
+    const criarUrl = vi.fn(() => 'blob:modelo-xlsx')
+    const revogarUrl = vi.fn()
+    vi.stubGlobal('URL', Object.assign(class URLTeste extends URL {}, {
+      createObjectURL: criarUrl,
+      revokeObjectURL: revogarUrl,
+    }))
+    const downloads: Array<{ href: string; nome: string }> = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push({ href: this.href, nome: this.download })
+    })
+    renderizar('/app/importacoes')
+
+    await pessoa.click(await screen.findByRole('button', { name: 'Baixar modelo XLSX' }))
+    expect(screen.getByRole('button', { name: 'Baixando modelo XLSX…' })).toHaveAttribute('aria-busy', 'true')
+    concluirDownload?.({ conteudo: new Blob(['xlsx']), nome: 'modelo-importacao.xlsx' })
+
+    await waitFor(() => expect(downloads).toEqual([{
+      href: 'blob:modelo-xlsx', nome: 'modelo-importacao.xlsx',
+    }]))
+    expect(criarUrl).toHaveBeenCalledOnce()
+    expect(revogarUrl).toHaveBeenCalledWith('blob:modelo-xlsx')
+    expect(screen.getByRole('button', { name: 'Baixar modelo XLSX' })).toHaveAttribute('aria-busy', 'false')
   })
 
   it('aplica filtros e mostra o relatório financeiro', async () => {

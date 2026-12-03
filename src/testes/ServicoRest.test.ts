@@ -69,6 +69,71 @@ describe('ServicoRest', () => {
     expect(localStorage.getItem('ji:sessao:v1')).not.toContain('senha-segura')
   })
 
+  it('baixa o modelo de importação com bearer e protege o nome do arquivo', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('xlsx-binario', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="../modelo-importacao.xlsx"',
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; charset=binary',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+
+    const arquivo = await servico.obterModeloImportacao()
+
+    expect(arquivo.nome).toBe('modelo-importacao.xlsx')
+    expect(await arquivo.conteudo.text()).toBe('xlsx-binario')
+    expect(fetchMock.mock.calls[1][0]).toBe('http://api.ji.test/api/v1/importacoes/modelo')
+    expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-teste')
+  })
+
+  it('mapeia falha ao baixar modelo de importação', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(respostaJson({ codigo: 'modelo-indisponivel', detail: 'Modelo temporariamente indisponível.' }, 503))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+
+    await expect(servico.obterModeloImportacao()).rejects.toMatchObject({
+      message: 'Modelo temporariamente indisponível.',
+      status: 503,
+    })
+  })
+
+  it('rejeita conteúdo que não tem o MIME XLSX', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('<html>Erro</html>', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="modelo-importacao.xlsx"',
+          'Content-Type': 'text/html',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+
+    await expect(servico.obterModeloImportacao()).rejects.toMatchObject({
+      codigo: 'tipo-arquivo-invalido',
+      message: 'O servidor não retornou um arquivo XLSX.',
+    })
+  })
+
+  it('usa nome fixo quando filename RFC 5987 é inválido ou não é XLSX', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('xlsx-binario', {
+        status: 200,
+        headers: {
+          'Content-Disposition': "attachment; filename*=UTF-8''modelo%ZZ.csv",
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+
+    await expect(servico.obterModeloImportacao()).resolves.toMatchObject({ nome: 'modelo-importacao.xlsx' })
+  })
+
   it('envia bearer nos contratos de conta e atualiza o usuário persistido', async () => {
     fetchMock
       .mockResolvedValueOnce(respostaJson(respostaAutenticacao))

@@ -48,6 +48,12 @@ function dataLocal(diasAtras = 0) {
   return dataLocalIso(data)
 }
 
+function dataLocalNoMesAtual(diasAtras = 0) {
+  const data = new Date()
+  data.setDate(Math.max(1, data.getDate() - diasAtras))
+  return dataLocalIso(data)
+}
+
 function mesAtual() {
   return dataLocal().slice(0, 7)
 }
@@ -63,7 +69,7 @@ function criarDadosIniciais() {
       dataCriacao: agora, dataAtualizacao: agora,
     },
     {
-      id: '2', tipo: 'ENTRADA', valor: 3500, data: dataLocal(2),
+      id: '2', tipo: 'ENTRADA', valor: 3500, data: dataLocalNoMesAtual(2),
       descricao: 'Salário mensal', categoria: { ...categoriasPadrao[4] },
       dataCriacao: agora, dataAtualizacao: agora,
     },
@@ -499,6 +505,16 @@ export class ServicoFinanceiroMock implements ServicoFinanceiro {
       conteudo: new Blob([JSON.stringify(relatorio, null, 2)], { type: 'application/octet-stream' }),
       nome: `relatorio-ji.${formato.toLowerCase()}`,
     }
+  }
+
+  async obterModeloImportacao(): Promise<ArquivoDownload> {
+    await aguardarLatencia()
+    throw new ErroApi(
+      'modelo-indisponivel-mock',
+      'O modelo XLSX está disponível quando conectado à API. No modo demonstração, você pode continuar usando arquivos XLSX próprios.',
+      {},
+      501,
+    )
   }
 
   private validarOrcamento(entrada: EntradaOrcamento, orcamentoIgnoradoId?: string) {

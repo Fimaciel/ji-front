@@ -24,9 +24,31 @@ export function TelaImportacoes() {
   const [categoriasPorLinha, definirCategoriasPorLinha] = useState<Record<number, string>>({})
   const [analisando, definirAnalisando] = useState(false)
   const [salvando, definirSalvando] = useState(false)
+  const [baixandoModelo, definirBaixandoModelo] = useState(false)
   const [confirmarDesfazimento, definirConfirmarDesfazimento] = useState(false)
   const [feedback, definirFeedback] = useState<Feedback | null>(null)
   const podeEscrever = sessao?.contextoAtivo.papel !== 'DEPENDENTE'
+
+  async function baixarModelo() {
+    definirBaixandoModelo(true)
+    definirFeedback(null)
+    try {
+      const arquivoModelo = await servicoFinanceiro.obterModeloImportacao()
+      const url = URL.createObjectURL(arquivoModelo.conteudo)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = arquivoModelo.nome
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (erro) {
+      definirFeedback({
+        tom: 'erro',
+        texto: erro instanceof ErroApi ? erro.message : 'Não foi possível baixar o modelo de importação.',
+      })
+    } finally {
+      definirBaixandoModelo(false)
+    }
+  }
 
   useEffect(() => {
     Promise.all([servicoFinanceiro.listarCategorias(), servicoFinanceiro.listarImportacoes()])
@@ -141,11 +163,16 @@ export function TelaImportacoes() {
           <h1>Importar transações</h1>
           <span>Revise os registros antes de adicioná-los ao Ji.</span>
         </div>
-        {historico.some((item) => item.status === 'CONCLUIDA') && podeEscrever ? (
-          <Botao variante="secundario" icone={<IconeRestaurar tamanho={16} />} onClick={() => definirConfirmarDesfazimento(true)}>
-            Desfazer última
+        <div className={estilos.acoesCabecalho}>
+          <Botao variante="secundario" carregando={baixandoModelo} aria-busy={baixandoModelo} onClick={baixarModelo}>
+            {baixandoModelo ? 'Baixando modelo XLSX…' : 'Baixar modelo XLSX'}
           </Botao>
-        ) : null}
+          {historico.some((item) => item.status === 'CONCLUIDA') && podeEscrever ? (
+            <Botao variante="secundario" icone={<IconeRestaurar tamanho={16} />} onClick={() => definirConfirmarDesfazimento(true)}>
+              Desfazer última
+            </Botao>
+          ) : null}
+        </div>
       </header>
 
       {feedback ? <Mensagem tom={feedback.tom}>{feedback.texto}</Mensagem> : null}
