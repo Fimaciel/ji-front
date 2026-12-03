@@ -1,12 +1,15 @@
-# Ji Front — Implementação funcional completa
+# Ji — Gestão financeira pessoal e compartilhada
 
-Interface React e TypeScript do Gerenciador Financeiro Pessoal Ji. A aplicação
-consome a API REST por padrão e inclui autenticação, recuperação de senha,
-layout interno responsivo, a tela unificada de configurações da Sprint 2 e o
-gerenciamento de categorias e transações da Sprint 3, além do dashboard e dos
-orçamentos mensais por categoria da Sprint 4, os contextos compartilhados da
-Sprint 5 e a colaboração da Sprint 6. As rotas finais cobrem importação
-revisável de PDF/XLSX e relatórios gerais com exportação.
+Ji é uma aplicação para organizar as finanças do dia a dia, individualmente ou
+em conjunto com outras pessoas. Com ela, é possível registrar entradas e
+saídas, acompanhar o saldo no dashboard, organizar gastos por categoria,
+definir orçamentos mensais e gerar relatórios. Também permite criar contextos
+compartilhados, convidar colaboradores e dependentes e importar lançamentos de
+arquivos PDF ou XLSX para revisar antes de adicioná-los.
+
+Este repositório contém o front-end, desenvolvido em React e TypeScript. Ele
+usa a API REST por padrão e oferece um modo mock para demonstração e testes sem
+o back-end.
 
 ## Configuração e execução
 
