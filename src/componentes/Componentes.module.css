@@ -117,7 +117,7 @@
 }
 
 .erroCampo {
-  color: #c8312f;
+  color: var(--ji-texto-erro);
 }
 
 .checkboxRotulo {
@@ -150,15 +150,15 @@
 }
 
 .mensagemErro {
-  border-color: #f4c9c9;
+  border-color: var(--ji-erro-borda);
   background: var(--ji-negativa-suave);
-  color: #9f1f1f;
+  color: var(--ji-erro-texto-forte);
 }
 
 .mensagemSucesso {
-  border-color: #b7ead8;
+  border-color: var(--ji-sucesso-borda);
   background: var(--ji-positiva-suave);
-  color: #0f7157;
+  color: var(--ji-sucesso-texto);
 }
 
 .mensagemInformativa {

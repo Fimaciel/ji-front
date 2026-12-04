@@ -72,7 +72,7 @@
 .valor:focus-within { border-color: var(--ji-primaria); box-shadow: var(--ji-foco); outline: 0; }
 .campo > [aria-invalid="true"],
 .valor:has(input[aria-invalid="true"]) { border-color: var(--ji-negativa); }
-.campo small { color: #c8312f; font-size: 11px; line-height: 1.35; }
+.campo small { color: var(--ji-texto-erro); font-size: 11px; line-height: 1.35; }
 .valor { display: flex; align-items: center; gap: 7px; }
 .valor > span { color: var(--ji-texto-secundario); font-size: 12px; }
 .valor input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ji-texto); }

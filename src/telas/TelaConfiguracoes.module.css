@@ -69,6 +69,7 @@
 .preferenciaLinha div { display: grid; gap: 4px; }
 .preferenciaLinha strong { font-size: 13px; font-weight: 600; }
 .preferenciaLinha span,
+.acaoHorizontal button { flex: 0 0 auto; white-space: nowrap; }
 .acaoHorizontal p { margin: 0; color: var(--ji-texto-secundario); font-size: 12.5px; line-height: 1.5; }
 
 .temas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }

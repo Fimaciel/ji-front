@@ -71,7 +71,7 @@
 
 .erroTermos {
   margin: 6px 0 0 24px;
-  color: #c8312f;
+  color: var(--ji-texto-erro);
   font-size: 12px;
 }
 

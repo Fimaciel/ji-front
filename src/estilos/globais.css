@@ -1,7 +1,7 @@
 :root {
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #1a1a1a;
-  background: #fafafa;
+  color: var(--ji-texto);
+  background: var(--ji-fundo-suave);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -25,6 +25,11 @@
   --ji-negativa-suave: #fdecec;
   --ji-aviso: #f59e0b;
   --ji-aviso-suave: #fef5e7;
+  --ji-texto-erro: #c8312f;
+  --ji-erro-borda: #f4c9c9;
+  --ji-erro-texto-forte: #9f1f1f;
+  --ji-sucesso-borda: #b7ead8;
+  --ji-sucesso-texto: #0f7157;
   --ji-sombra-menu: 0 18px 48px rgb(15 20 30 / 14%);
   --ji-overlay: rgb(15 20 30 / 36%);
   --ji-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -49,6 +54,12 @@
   --ji-positiva-suave: rgb(16 185 129 / 16%);
   --ji-negativa-suave: rgb(239 68 68 / 16%);
   --ji-aviso-suave: rgb(245 158 11 / 16%);
+  --ji-texto-erro: #f87171;
+  --ji-erro-borda: rgb(239 68 68 / 40%);
+  --ji-erro-texto-forte: #fca5a5;
+  --ji-sucesso-borda: rgb(16 185 129 / 40%);
+  --ji-sucesso-texto: #6ee7b7;
+  --ji-sombra-menu: 0 18px 48px rgb(0 0 0 / 50%);
   color-scheme: dark;
 }
 
@@ -65,6 +76,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  color: var(--ji-texto);
   background: var(--ji-fundo-suave);
 }
 

@@ -22,7 +22,7 @@ import estilos from './Financeiro.module.css'
 
 type Feedback = { tom: 'sucesso' | 'erro' | 'informativa'; texto: string }
 
-const coresCategoria = ['#475569', '#f59e0b', '#10b981', '#ef4444', '#a855f7', '#0ea5e9']
+const coresCategoria = ['#64748b', '#f59e0b', '#10b981', '#ef4444', '#a855f7', '#0ea5e9']
 
 export function TelaCategorias() {
   const [categorias, definirCategorias] = useState<Categoria[]>([])
