@@ -82,6 +82,31 @@ describe('configurações da Sprint 2', () => {
     expect(screen.getByLabelText('Salário mensal')).toHaveValue('0,00')
   })
 
+  it('baixa uma exportação com nome seguro e explica os dados incluídos', async () => {
+    const pessoa = usuario.setup()
+    const criarUrl = vi.fn(() => 'blob:exportacao-dados')
+    vi.stubGlobal('URL', Object.assign(class URLTeste extends URL {}, {
+      createObjectURL: criarUrl,
+      revokeObjectURL: vi.fn(),
+    }))
+    const downloads: Array<{ href: string; nome: string }> = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push({ href: this.href, nome: this.download })
+    })
+    renderizarConfiguracoes()
+
+    expect(await screen.findByRole('heading', { name: 'Privacidade e dados' })).toBeInTheDocument()
+    expect(screen.getByText(/Dados de outros titulares não são incluídos/)).toBeInTheDocument()
+    await pessoa.click(screen.getByRole('button', { name: 'Baixar meus dados' }))
+
+    await waitFor(() => expect(downloads).toEqual([{
+      href: 'blob:exportacao-dados',
+      nome: expect.stringMatching(/^exportacao-dados-ji-\d{4}-\d{2}-\d{2}\.json$/),
+    }]))
+    expect(await screen.findByRole('status')).toHaveTextContent('Sua exportação de dados foi baixada.')
+    expect(criarUrl).toHaveBeenCalledOnce()
+  })
+
   it('aplica os temas imediatamente e acompanha o sistema no modo automático', async () => {
     let escuroNoSistema = false
     const ouvintes = new Set<() => void>()

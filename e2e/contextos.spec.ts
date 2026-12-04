@@ -1,6 +1,8 @@
 import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+
 const SENHA_DEMONSTRACAO = 'Ji@12345'
 
 async function entrar(page: import('@playwright/test').Page) {
@@ -8,6 +10,15 @@ async function entrar(page: import('@playwright/test').Page) {
   await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
+}
+
+async function abrirConvite(page: import('@playwright/test').Page, identificador: string) {
+  try {
+    await page.goto(`/convite/${identificador}`)
+  } catch {
+    throw new Error('Não foi possível abrir o link sintético do convite.')
+  }
+  await page.evaluate(() => window.history.replaceState(window.history.state, '', '/convite/[TOKEN]'))
 }
 
 test.describe('contextos e convites da Sprint 5', () => {
@@ -23,15 +34,75 @@ test.describe('contextos e convites da Sprint 5', () => {
     await page.getByRole('button', { name: 'Sair' }).click()
     await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled({ timeout: 10_000 })
     await expect(page.getByRole('heading', { name: 'Onde você quer entrar?' })).toBeVisible()
     await page.getByText('Casa compartilhada').click()
     await page.getByRole('button', { name: 'Continuar' }).click()
     await expect(page.getByLabel('Contexto ativo')).toContainText('Casa compartilhada')
 
-    await page.goto('/convite/convite-demonstracao')
-    await expect(page.getByRole('heading', { name: 'Família Oliveira' })).toBeVisible()
+    await abrirConvite(page, 'convite-demonstracao')
+    await expect(page.getByRole('heading', { name: 'Família Oliveira', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeVisible()
   })
+})
+
+test.describe('fluxo de convite por link', () => {
+  test('conta existente entra pelo convite, aceita e lista o contexto', async ({ page }) => {
+    await abrirConvite(page, 'convite-demonstracao')
+    await page.getByRole('link', { name: 'Entrar para responder' }).click()
+    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page.getByRole('heading', { name: 'Família Oliveira', exact: true })).toBeVisible()
+    const aceitar = page.getByRole('button', { name: 'Aceitar convite' })
+    if (await aceitar.isVisible()) {
+      await aceitar.click()
+      await expect(page).toHaveURL(/\/app\/contextos$/)
+    } else {
+      await expect(page.getByText(/não está mais disponível/i)).toBeVisible()
+    }
+    await expect(page.getByRole('region', { name: 'Contextos cadastrados' }).getByText('Família Oliveira')).toBeVisible()
+  })
+
+  test('destinatária sintética cria conta, entra e aceita o convite', async ({ page }) => {
+    await abrirConvite(page, 'convite-cadastro')
+    await page.getByRole('link', { name: 'Entrar para responder' }).click()
+    await page.getByRole('link', { name: 'Criar conta' }).click()
+    await page.getByLabel('Nome', { exact: true }).fill('Convidada')
+    await page.getByLabel('Sobrenome', { exact: true }).fill('Sintética')
+    await page.getByLabel('E-mail').fill('cadastro.convite@example.test')
+    await page.getByLabel('Senha').fill('SenhaConvite9')
+    await page.getByLabel(/Li e aceito/).check()
+    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await expect(page.getByRole('status')).toContainText('Conta criada.')
+    await page.getByLabel('E-mail').fill('cadastro.convite@example.test')
+    await page.getByLabel('Senha').fill('SenhaConvite9')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page.getByRole('heading', { name: 'Família Cadastro' })).toBeVisible()
+    await page.getByRole('button', { name: 'Aceitar convite' }).click()
+    await expect(page).toHaveURL(/\/app\/contextos$/)
+    await expect(page.getByRole('region', { name: 'Contextos cadastrados' }).getByText('Família Cadastro')).toBeVisible()
+  })
+
+  test('recusa aceitar um convite quando a conta tem outro e-mail destinatário', async ({ page }) => {
+    await abrirConvite(page, 'convite-divergente')
+    await page.getByRole('link', { name: 'Entrar para responder' }).click()
+    await page.getByRole('link', { name: 'Criar conta' }).click()
+    await page.getByLabel('Nome', { exact: true }).fill('Conta')
+    await page.getByLabel('Sobrenome', { exact: true }).fill('Divergente')
+    await page.getByLabel('E-mail').fill('divergente.e2e@example.test')
+    await page.getByLabel('Senha').fill('SenhaDivergente9')
+    await page.getByLabel(/Li e aceito/).check()
+    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await expect(page.getByRole('status')).toContainText('Conta criada.')
+    await page.getByLabel('E-mail').fill('divergente.e2e@example.test')
+    await page.getByLabel('Senha').fill('SenhaDivergente9')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page.getByRole('heading', { name: 'Família Divergente', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Aceitar convite' }).click()
+    await expect(page.getByText(/Use a conta cujo e-mail recebeu o link/i)).toBeVisible()
+    await expect(page.getByText('Convite aceito com sucesso.')).not.toBeVisible()
+  })
+
 })
 
 test.describe('seletor de contexto no cabeçalho', () => {

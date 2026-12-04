@@ -63,8 +63,8 @@ export function TelaImportacoes() {
     if (!podeEscrever) return
     if (!novoArquivo) return
     const nome = novoArquivo.name.toLocaleLowerCase('pt-BR')
-    if (!nome.endsWith('.pdf') && !nome.endsWith('.xlsx')) {
-      definirFeedback({ tom: 'erro', texto: 'Selecione um arquivo PDF ou XLSX.' })
+    if (!nome.endsWith('.pdf') && !nome.endsWith('.xlsx') && !nome.endsWith('.csv')) {
+      definirFeedback({ tom: 'erro', texto: 'Selecione um arquivo PDF, XLSX ou CSV.' })
       return
     }
     if (novoArquivo.size > 10 * 1024 * 1024) {
@@ -194,10 +194,10 @@ export function TelaImportacoes() {
                 <div>
                   <span className={estilos.iconeArquivo}><IconeUpload tamanho={21} /></span>
                   <strong>Arraste seu extrato para cá</strong>
-                  <p>PDF com texto selecionável ou XLSX com as colunas data, descrição, valor e tipo. Limite de 10 MB.</p>
+                  <p>PDF com texto selecionável, XLSX ou CSV com data, descrição, valor e tipo. Bancos suportados: BB, Inter, PicPay e Nubank. Limite de 10 MB e 1.000 movimentações.</p>
                   <label className={estilos.selecionarArquivo}>
                     <IconeUpload tamanho={15} /> Selecionar arquivo
-                    <input ref={entradaArquivo} type="file" accept=".pdf,.xlsx" disabled={!podeEscrever}
+                    <input ref={entradaArquivo} type="file" accept=".pdf,.xlsx,.csv" disabled={!podeEscrever}
                       onChange={(evento) => selecionarArquivo(evento.target.files?.[0])} />
                   </label>
                 </div>

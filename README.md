@@ -5,7 +5,7 @@ em conjunto com outras pessoas. Com ela, é possível registrar entradas e
 saídas, acompanhar o saldo no dashboard, organizar gastos por categoria,
 definir orçamentos mensais e gerar relatórios. Também permite criar contextos
 compartilhados, convidar colaboradores e dependentes e importar lançamentos de
-arquivos PDF ou XLSX para revisar antes de adicioná-los.
+arquivos PDF, XLSX ou CSV para revisar antes de adicioná-los.
 
 Este repositório contém o front-end, desenvolvido em React e TypeScript. Ele
 usa a API REST por padrão e oferece um modo mock para demonstração e testes sem
@@ -156,12 +156,24 @@ pessoal, a tela orienta a selecionar ou criar um contexto compartilhado.
 
 As rotas protegidas `/app/importacoes` e `/app/relatorios` oferecem:
 
-- seleção ou arraste de PDF/XLSX com limite de 10 MB;
+- seleção ou arraste de PDF, XLSX ou CSV com limite de 10 MB e no máximo 1.000
+  registros por arquivo;
+- leiautes confirmados para BB, Inter, PicPay e Nubank. Não há leiaute dedicado
+  para Caixa e não há importação de faturas de cartão; um débito que seja
+  explicitamente pagamento de fatura pode ser classificado na categoria padrão
+  `Cartão de crédito`;
 - revisão dos lançamentos, indicação de duplicados e ajuste de categoria;
 - histórico e desfazimento da última importação concluída;
 - filtros por período, tipo, categoria e contextos acessíveis;
 - resumo de entradas, saídas, saldo e distribuição por categoria;
 - download dos relatórios em PDF e XLSX.
+
+O titular também pode baixar uma exportação JSON autenticada em
+`/app/configuracoes`. O nome do arquivo vem do servidor
+(`exportacao-dados-ji-AAAA-MM-DD.json`) e o conteúdo é limitado aos dados da
+própria conta; destinatários de convites não são expostos. Para aceitar um
+convite, use a conta cujo e-mail recebeu o link. O link informa o estado e o
+contexto, mas não revela o endereço do destinatário.
 
 O dependente pode consultar relatórios, mas não confirma nem desfaz
 importações. O modo mock mantém o mesmo contrato para testes e demonstração.

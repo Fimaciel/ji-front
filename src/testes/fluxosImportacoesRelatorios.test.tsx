@@ -61,6 +61,15 @@ describe('importações e relatórios', () => {
     expect(screen.getByRole('button', { name: 'Baixar modelo XLSX' })).toBeEnabled()
   })
 
+  it('aceita CSV e orienta sobre limites e leiautes suportados', async () => {
+    const pessoa = usuario.setup()
+    renderizar('/app/importacoes')
+    expect(await screen.findByText(/BB, Inter, PicPay e Nubank/)).toBeInTheDocument()
+    await pessoa.upload(await screen.findByLabelText(/Selecionar arquivo/i), new File(['data,descricao,valor,tipo'], 'extrato.csv', { type: 'text/csv' }))
+    await pessoa.click(screen.getByRole('button', { name: 'Analisar arquivo' }))
+    expect(await screen.findByText('Mercado importado')).toBeInTheDocument()
+  })
+
   it('inicia o download e expõe o estado pendente', async () => {
     const pessoa = usuario.setup()
     let concluirDownload: ((arquivo: { conteudo: Blob; nome: string }) => void) | undefined
@@ -105,5 +114,22 @@ describe('importações e relatórios', () => {
       && (elemento.textContent?.includes('184,50') ?? false)).length).toBeGreaterThan(0))
     expect(screen.getByRole('button', { name: 'PDF' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'XLSX' })).toBeEnabled()
+  })
+
+  it('mantém nomes e valores longos separados na movimentação por categoria', async () => {
+    const nome = 'Categoria sintética com nome deliberadamente muito longo para testar quebra responsiva'
+    vi.spyOn(servicoFinanceiro, 'obterRelatorio').mockResolvedValue({
+      dataInicial: '2026-12-01', dataFinal: '2026-12-04', contextos: ['Contexto sintético'],
+      totalEntradas: 123456789.01, totalSaidas: 0, saldo: 123456789.01, quantidadeTransacoes: 1,
+      fluxoMensal: [], categorias: [{ categoria: nome, quantidade: 1, total: 123456789.01, media: 123456789.01 }],
+      transacoes: [],
+    })
+    renderizar('/app/relatorios')
+
+    const artigo = await screen.findByText(`${nome} · 1 registro(s)`)
+    expect(artigo).toBeInTheDocument()
+    expect(artigo.parentElement).toContainElement(within(artigo.parentElement as HTMLElement).getByText('R$ 123.456.789,01'))
+    expect(artigo.parentElement).toHaveClass(/rotuloBarra/)
+    expect(artigo.parentElement?.nextElementSibling).toHaveClass(/trilhoBarra/)
   })
 })

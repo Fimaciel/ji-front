@@ -145,8 +145,8 @@ export function TelaRelatorios() {
                 <header className={estilos.secaoTitulo}><p>Distribuição dos valores</p><h2>Movimentação por categoria</h2></header>
                 <div className={estilos.barras}>{relatorio.categorias.map((item) => (
                   <article className={estilos.barra} key={item.categoria}>
-                    <div><span>{item.categoria} · {item.quantidade} registro(s)</span><strong>{moeda.format(item.total)}</strong></div>
-                    <span><i style={{ width: `${Math.max((item.total / maiorCategoria) * 100, 2)}%` }} /></span>
+                    <div className={estilos.rotuloBarra}><span>{item.categoria} · {item.quantidade} registro(s)</span><strong>{moeda.format(item.total)}</strong></div>
+                    <span className={estilos.trilhoBarra} aria-hidden="true"><i style={{ width: `${Math.max((item.total / maiorCategoria) * 100, 2)}%` }} /></span>
                   </article>
                 ))}</div>
               </section>

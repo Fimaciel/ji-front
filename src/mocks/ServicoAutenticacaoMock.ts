@@ -35,6 +35,7 @@ import type {
   EntradaAtualizacaoPerfil,
   TemaUsuario,
 } from '../tipos/conta'
+import type { ArquivoDownload } from '../tipos/financeiro'
 
 const DURACAO_SESSAO_PERSISTENTE = 7 * 24 * 60 * 60 * 1000
 const DURACAO_TOKEN_REDEFINICAO = 30 * 60 * 1000
@@ -98,7 +99,9 @@ let usuarios = new Map<string, ContaUsuarioMock>()
 let tokens = new Map<string, RegistroToken>()
 let eventosAuditoria: EventoAuditoria[] = []
 let convites: ConviteContexto[] = []
+let destinatariosConvites = new Map<string, string>()
 let convitesEnviados = new Map<string, ConviteEnviado[]>()
+let remetentesConvites = new Map<string, string>()
 let participantes = new Map<string, ParticipanteContexto[]>()
 let dependentes = new Map<string, Dependente[]>()
 
@@ -184,6 +187,8 @@ function criarDadosIniciais() {
   ])
   eventosAuditoria = []
   convitesEnviados = new Map()
+  remetentesConvites = new Map()
+  destinatariosConvites = new Map()
   participantes = new Map()
   dependentes = new Map()
   const contextoPessoalId = `contexto-pessoal-${usuarioDemonstracao.id}`
@@ -207,7 +212,28 @@ function criarDadosIniciais() {
       dataCriacao: agora,
       dataExpiracao: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     },
+    {
+      id: 'convite-cadastro',
+      contextoId: 'contexto-familia-cadastro',
+      contextoNome: 'Família Cadastro',
+      convidadoPor: 'Marina Oliveira',
+      papelProposto: 'COLABORADOR',
+      status: 'PENDENTE',
+      dataCriacao: agora,
+      dataExpiracao: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    },
   ]
+  convites.push({
+    ...convites[0],
+    id: 'convite-divergente',
+    contextoId: 'contexto-familia-divergente',
+    contextoNome: 'Família Divergente',
+    status: 'PENDENTE',
+    dataResposta: undefined,
+  })
+  destinatariosConvites.set('convite-demonstracao', normalizarEmail(usuarioDemonstracao.email))
+  destinatariosConvites.set('convite-divergente', normalizarEmail(usuarioDemonstracao.email))
+  destinatariosConvites.set('convite-cadastro', 'cadastro.convite@example.test')
 }
 
 criarDadosIniciais()
@@ -444,13 +470,16 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
 
   async listarConvites(): Promise<ConviteContexto[]> {
     await aguardarLatencia()
-    this.obterContaAutenticada()
-    return convites.map((convite) => ({ ...convite }))
+    const conta = this.obterContaAutenticada()
+    const email = normalizarEmail(conta.usuario.email)
+    return convites
+      .filter((convite) => destinatariosConvites.get(convite.id) === email)
+      .map((convite) => ({ ...convite }))
   }
 
   async detalharConvite(token: string): Promise<ConviteContexto> {
     await aguardarLatencia()
-    const convite = token === 'convite-demonstracao' ? convites[0] : undefined
+    const convite = convites.find((item) => item.id === token)
     if (!convite) throw new ErroApi('convite-invalido', 'Este convite não é válido.', {}, 400)
     return { ...convite }
   }
@@ -461,6 +490,9 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
     const convite = convites.find((item) => item.id === conviteId)
     if (!convite || convite.status !== 'PENDENTE') {
       throw new ErroApi('convite-indisponivel', 'Este convite não está mais disponível.', {}, 400)
+    }
+    if (destinatariosConvites.get(convite.id) !== normalizarEmail(conta.usuario.email)) {
+      throw new ErroApi('convite-invalido', 'Este convite não pertence a esta conta.', {}, 404)
     }
     convite.status = 'ACEITO'
     convite.dataResposta = new Date().toISOString()
@@ -489,7 +521,10 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
     await aguardarLatencia()
     const conta = this.obterContaAutenticada()
     const convite = convites.find((item) => item.id === conviteId)
-    if (!convite || convite.status !== 'PENDENTE') {
+    if (!convite || destinatariosConvites.get(convite.id) !== normalizarEmail(conta.usuario.email)) {
+      throw new ErroApi('convite-invalido', 'Este convite não pertence a esta conta.', {}, 404)
+    }
+    if (convite.status !== 'PENDENTE') {
       throw new ErroApi('convite-indisponivel', 'Este convite não está mais disponível.', {}, 400)
     }
     convite.status = 'RECUSADO'
@@ -508,6 +543,10 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
     await aguardarLatencia()
     const contexto = this.obterContextoAtivoCompartilhado(true)
     const email = normalizarEmail(emailInformado)
+    const contaConvidada = usuarios.get(email)
+    if (contaConvidada && !contaConvidada.usuario.ativo) {
+      throw new ErroApi('conta-encerrada', 'A conta deste e-mail está encerrada e não pode receber convites.', {}, 409)
+    }
     const lista = convitesEnviados.get(contexto.id) ?? []
     if (lista.some((convite) => convite.emailConvidado === email && convite.status === 'PENDENTE')) {
       throw new ErroApi('convite-pendente', 'Já existe um convite pendente para este e-mail.', {}, 409)
@@ -523,6 +562,7 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
     }
     lista.unshift(convite)
     convitesEnviados.set(contexto.id, lista)
+    remetentesConvites.set(convite.id, this.obterContaAutenticada().usuario.id)
     return { ...convite }
   }
 
@@ -771,11 +811,171 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
     return { ...conta.configuracao }
   }
 
+  async exportarDadosTitular(): Promise<ArquivoDownload> {
+    await aguardarLatencia()
+    const conta = this.obterContaAutenticada()
+    const perfil = this.mapearConta(conta)
+    const email = normalizarEmail(conta.usuario.email)
+    const contextosEParticipacoes = conta.contextos.map((contexto, indice) => ({
+      contextoId: contexto.id,
+      contextoNome: contexto.nome,
+      tipoContexto: contexto.tipo,
+      participacaoId: `participacao-${conta.usuario.id}-${indice + 1}`,
+      papel: contexto.papel,
+      dataIngresso: conta.usuario.criadoEm,
+      dataSaida: null,
+    }))
+    const convitesEnviadosTitular = [...convitesEnviados.entries()].flatMap(([contextoId, lista]) => {
+      return lista
+        .filter((convite) => remetentesConvites.get(convite.id) === conta.usuario.id)
+        .map((convite) => {
+          const contexto = conta.contextos.find((item) => item.id === contextoId)
+          return {
+            id: convite.id,
+            contextoId,
+            contextoNome: contexto?.nome ?? '',
+            papelProposto: convite.papelProposto,
+            status: convite.status,
+            dataCriacao: convite.dataCriacao,
+            dataExpiracao: convite.dataExpiracao,
+            dataResposta: convite.dataResposta ?? null,
+            destinatarioRedigido: true,
+          }
+        })
+    })
+    const convitesRecebidosPublicos = convites
+      .filter((convite) => destinatariosConvites.get(convite.id) === email
+        && remetentesConvites.get(convite.id) !== conta.usuario.id)
+      .map((convite) => ({
+        id: convite.id,
+        contextoId: convite.contextoId,
+        contextoNome: convite.contextoNome,
+        papelProposto: convite.papelProposto,
+        status: convite.status,
+        dataCriacao: convite.dataCriacao,
+        dataExpiracao: convite.dataExpiracao,
+        dataResposta: convite.dataResposta ?? null,
+        destinatarioRedigido: true,
+      }))
+    const convitesRecebidosColaboracao = [...convitesEnviados.entries()].flatMap(([contextoId, lista]) => {
+      return lista
+        .filter((convite) => normalizarEmail(convite.emailConvidado) === email
+          && remetentesConvites.get(convite.id) !== conta.usuario.id)
+        .map((convite) => {
+          const contexto = [...usuarios.values()]
+            .flatMap((usuario) => usuario.contextos)
+            .find((item) => item.id === contextoId)
+          return {
+            id: convite.id,
+            contextoId,
+            contextoNome: contexto?.nome ?? '',
+            papelProposto: convite.papelProposto,
+            status: convite.status,
+            dataCriacao: convite.dataCriacao,
+            dataExpiracao: convite.dataExpiracao,
+            dataResposta: convite.dataResposta ?? null,
+            destinatarioRedigido: true,
+          }
+        })
+    })
+    const convitesRecebidosTitular = [...convitesRecebidosPublicos, ...convitesRecebidosColaboracao]
+    const dados = {
+      geradaEm: new Date().toISOString(),
+      perfil,
+      configuracao: conta.configuracao,
+      contextosEParticipacoes,
+      transacoes: [],
+      categoriasPersonalizadas: [],
+      orcamentos: [],
+      convitesEnviados: convitesEnviadosTitular,
+      convitesRecebidos: convitesRecebidosTitular,
+      dependentes: [],
+      importacoes: [],
+      auditoria: eventosAuditoria
+        .filter((evento) => evento.usuarioId === conta.usuario.id)
+        .map((evento, indice) => ({
+          id: `auditoria-${conta.usuario.id}-${indice + 1}`,
+          contextoId: null,
+          acao: evento.acao,
+          entidadeAfetada: 'USUARIO',
+          registroId: conta.usuario.id,
+          dataHora: evento.dataHora,
+          detalhes: evento.acao,
+        })),
+    }
+    return {
+      conteudo: new Blob([JSON.stringify(dados)], { type: 'application/json' }),
+      nome: `exportacao-dados-ji-${new Date().toISOString().slice(0, 10)}.json`,
+    }
+  }
+
   async encerrarConta() {
     await aguardarLatencia()
     const conta = this.obterContaAutenticada()
+    const sucessoes: Array<{ participante: ParticipanteContexto; contextoId: string }> = []
+    for (const contexto of conta.contextos.filter((item) => item.tipo === 'COMPARTILHADO' && item.papel === 'ADMINISTRADOR')) {
+      const lista = participantes.get(contexto.id) ?? []
+      const administradores = lista.filter((participante) => participante.ativo && participante.papel === 'ADMINISTRADOR')
+      if (administradores.length === 1) {
+        const sucessor = lista
+          .filter((participante) => participante.ativo && participante.papel !== 'DEPENDENTE'
+            && participante.usuarioId !== conta.usuario.id)
+          .sort((a, b) => a.dataIngresso.localeCompare(b.dataIngresso) || a.id.localeCompare(b.id))[0]
+        if (!sucessor) {
+          throw new ErroApi('ultimo-administrador', 'Transfira a administração do contexto em Colaboração antes de encerrar a conta.', {}, 409)
+        }
+        sucessoes.push({ participante: sucessor, contextoId: contexto.id })
+      } else if (administradores.length === 0) {
+        throw new ErroApi('ultimo-administrador', 'Transfira a administração do contexto em Colaboração antes de encerrar a conta.', {}, 409)
+      }
+    }
+    for (const { participante, contextoId } of sucessoes) {
+      participante.papel = 'ADMINISTRADOR'
+      const contaSucessora = [...usuarios.values()].find((item) => item.usuario.id === participante.usuarioId)
+      const contextoSucessor = contaSucessora?.contextos.find((item) => item.id === contextoId)
+      if (contextoSucessor) contextoSucessor.papel = 'ADMINISTRADOR'
+      const sessaoSucessora = lerSessaoAtual()
+      if (sessaoSucessora?.usuario.id === participante.usuarioId) {
+        const contextos = sessaoSucessora.contextos.map((item) => item.id === contextoId
+          ? { ...item, papel: 'ADMINISTRADOR' as const }
+          : item)
+        const contextoAtivo = sessaoSucessora.contextoAtivo.id === contextoId
+          ? { ...sessaoSucessora.contextoAtivo, papel: 'ADMINISTRADOR' as const }
+          : sessaoSucessora.contextoAtivo
+        atualizarSessaoPersistida({ ...sessaoSucessora, contextos, contextoAtivo })
+      }
+    }
+
+    const agora = new Date().toISOString()
+    const email = normalizarEmail(conta.usuario.email)
+    for (const convitesContexto of convitesEnviados.values()) {
+      for (const convite of convitesContexto) {
+        const remetenteProprio = remetentesConvites.get(convite.id) === conta.usuario.id
+        const recebidoPeloTitular = convite.emailConvidado === email && !remetenteProprio
+        if (convite.status === 'PENDENTE' && (remetenteProprio || recebidoPeloTitular)) {
+          convite.status = 'CANCELADO'
+          convite.dataResposta = agora
+        }
+      }
+    }
+    for (const convite of convites) {
+      if (convite.status === 'PENDENTE' && destinatariosConvites.get(convite.id) === email) {
+        convite.status = 'CANCELADO'
+        convite.dataResposta = agora
+      }
+    }
+    const contextosCompartilhados = new Set(conta.contextos
+      .filter((contexto) => contexto.tipo === 'COMPARTILHADO').map((contexto) => contexto.id))
+    for (const contextoId of contextosCompartilhados) {
+      for (const participante of participantes.get(contextoId) ?? []) {
+        if (participante.usuarioId === conta.usuario.id && participante.ativo) {
+          participante.ativo = false
+          participante.dataSaida = agora
+        }
+      }
+    }
     conta.usuario.ativo = false
-    conta.usuario.atualizadoEm = new Date().toISOString()
+    conta.usuario.atualizadoEm = agora
     eventosAuditoria.push({
       acao: 'ENCERRAMENTO_CONTA',
       dataHora: new Date().toISOString(),
@@ -807,7 +1007,7 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
   private criarConviteDependente(contextoId: string, dependenteId: string, emailInformado: string) {
     const lista = convitesEnviados.get(contextoId) ?? []
     const agora = new Date()
-    lista.unshift({
+    const convite: ConviteEnviado = {
       id: `convite-dependente-${contextoId}-${lista.length + 1}`,
       emailConvidado: normalizarEmail(emailInformado),
       papelProposto: 'DEPENDENTE',
@@ -815,8 +1015,10 @@ export class ServicoAutenticacaoMock implements ServicoAutenticacao, ServicoCont
       dependenteId,
       dataCriacao: agora.toISOString(),
       dataExpiracao: new Date(agora.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    })
+    }
+    lista.unshift(convite)
     convitesEnviados.set(contextoId, lista)
+    remetentesConvites.set(convite.id, this.obterContaAutenticada().usuario.id)
   }
 
   private criarResumo(usuario: UsuarioMock): UsuarioResumo {
@@ -853,6 +1055,39 @@ export function obterEventosAuditoriaMock() {
   return [...eventosAuditoria]
 }
 
+export function obterConvitesMock() {
+  return convites.map((convite) => ({ ...convite }))
+}
+
+export function obterConvitesEnviadosMock(contextoId: string) {
+  return (convitesEnviados.get(contextoId) ?? []).map((convite) => ({ ...convite }))
+}
+
+export function obterParticipantesContextoMock(contextoId: string) {
+  return (participantes.get(contextoId) ?? []).map((participante) => ({ ...participante }))
+}
+
+export function adicionarColaboradorElegivelMock(contextoId: string, email?: string) {
+  const lista = participantes.get(contextoId) ?? []
+  const conta = email ? usuarios.get(normalizarEmail(email)) : undefined
+  const contexto = [...usuarios.values()].flatMap((item) => item.contextos).find((item) => item.id === contextoId)
+  const participante: ParticipanteContexto = {
+    id: `participante-sintetico-${contextoId}`,
+    usuarioId: conta?.usuario.id ?? `usuario-sintetico-${contextoId}`,
+    nome: conta?.usuario.nomeCompleto ?? 'Colaborador de teste',
+    email: conta?.usuario.email ?? 'colaborador.teste@example.test',
+    papel: 'COLABORADOR',
+    dataIngresso: new Date(0).toISOString(),
+    ativo: true,
+  }
+  lista.push(participante)
+  participantes.set(contextoId, lista)
+  if (conta && contexto && !conta.contextos.some((item) => item.id === contextoId)) {
+    conta.contextos.push({ ...contexto, papel: 'COLABORADOR' })
+  }
+  return participante.id
+}
+
 export function obterContaUsuarioMock(email: string) {
   const conta = usuarios.get(normalizarEmail(email))
   if (!conta) return null
@@ -863,4 +1098,8 @@ export function obterContaUsuarioMock(email: string) {
     contextoPessoal: { ...conta.contextos[0] },
     contextos: conta.contextos.map((contexto) => ({ ...contexto })),
   }
+}
+
+export function definirDestinatarioConviteMock(conviteId: string, email: string) {
+  destinatariosConvites.set(conviteId, normalizarEmail(email))
 }

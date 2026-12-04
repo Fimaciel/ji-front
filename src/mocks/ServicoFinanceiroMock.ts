@@ -28,6 +28,7 @@ const categoriasPadrao: Categoria[] = [
   { id: '3', nome: 'Saúde', tipo: 'PADRAO' },
   { id: '4', nome: 'Lazer', tipo: 'PADRAO' },
   { id: '5', nome: 'Salário', tipo: 'PADRAO' },
+  { id: '9', nome: 'Cartão de crédito', tipo: 'PADRAO' },
   { id: '7', nome: 'Outros', tipo: 'PADRAO' },
 ]
 
@@ -379,8 +380,8 @@ export class ServicoFinanceiroMock implements ServicoFinanceiro {
   async analisarImportacao(arquivo: File): Promise<AnaliseImportacao> {
     await aguardarLatencia()
     const nome = arquivo.name.toLocaleLowerCase('pt-BR')
-    if (!nome.endsWith('.pdf') && !nome.endsWith('.xlsx')) {
-      throw new ErroApi('formato-nao-suportado', 'Envie um arquivo PDF ou XLSX.')
+    if (!nome.endsWith('.pdf') && !nome.endsWith('.xlsx') && !nome.endsWith('.csv')) {
+      throw new ErroApi('formato-nao-suportado', 'Envie um arquivo PDF, XLSX ou CSV.')
     }
     if (arquivo.size > 10 * 1024 * 1024) {
       throw new ErroApi('arquivo-muito-grande', 'O arquivo deve ter no máximo 10 MB.')
@@ -397,7 +398,7 @@ export class ServicoFinanceiroMock implements ServicoFinanceiro {
     ]
     return {
       nomeArquivo: arquivo.name,
-      formato: nome.endsWith('.pdf') ? 'PDF' : 'XLSX',
+      formato: nome.endsWith('.pdf') ? 'PDF' : nome.endsWith('.csv') ? 'CSV' : 'XLSX',
       totalLidos: registros.length,
       totalNovos: registros.length,
       totalDuplicados: 0,

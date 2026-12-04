@@ -134,6 +134,66 @@ describe('ServicoRest', () => {
     await expect(servico.obterModeloImportacao()).resolves.toMatchObject({ nome: 'modelo-importacao.xlsx' })
   })
 
+  it('exporta os dados do titular como JSON com nome seguro do Content-Disposition', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('{"perfil":{}}', {
+        status: 200,
+        headers: {
+          'Content-Disposition': "attachment; filename*=UTF-8''exportacao-dados-ji-2026-12-04.json",
+          'Content-Type': 'application/json; charset=utf-8',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+
+    const arquivo = await servico.exportarDadosTitular()
+
+    expect(arquivo.nome).toBe('exportacao-dados-ji-2026-12-04.json')
+    expect(await arquivo.conteudo.text()).toBe('{"perfil":{}}')
+    expect(fetchMock.mock.calls[1][0]).toBe('http://api.ji.test/api/v1/usuarios/me/exportacao')
+  })
+
+  it('rejeita MIME inesperado e neutraliza nome de exportação não confiável', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('<html>erro</html>', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="../../segredo.json"',
+          'Content-Type': 'text/html',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+    await expect(servico.exportarDadosTitular()).rejects.toMatchObject({
+      codigo: 'tipo-arquivo-invalido',
+      message: 'O servidor não retornou um arquivo JSON de exportação.',
+    })
+  })
+
+  it('rejeita subtipo parecido com JSON e corpo JSON malformado', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respostaJson(respostaAutenticacao))
+      .mockResolvedValueOnce(new Response('{"perfil":', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="exportacao-dados-ji-2026-12-04.json"',
+          'Content-Type': 'application/jsonp; profile=application/json',
+        },
+      }))
+    await servico.entrar({ email: 'filipe@example.com', senha: 'senha-segura', lembrar: false })
+    await expect(servico.exportarDadosTitular()).rejects.toMatchObject({ codigo: 'tipo-arquivo-invalido' })
+
+    fetchMock
+      .mockResolvedValueOnce(new Response('{"perfil":', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="exportacao-dados-ji-2026-12-04.json"',
+          'Content-Type': 'application/json; charset=utf-8',
+        },
+      }))
+    await expect(servico.exportarDadosTitular()).rejects.toMatchObject({ codigo: 'resposta-invalida' })
+  })
+
   it('envia bearer nos contratos de conta e atualiza o usuário persistido', async () => {
     fetchMock
       .mockResolvedValueOnce(respostaJson(respostaAutenticacao))

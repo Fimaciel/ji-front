@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { destinoInternoOuPadrao } from '../servicos/avisosNavegacao'
 import { useState } from 'react'
 import { Botao } from '../componentes/Botao'
 import { CampoFormulario } from '../componentes/CampoFormulario'
@@ -19,6 +20,8 @@ import estilos from './Autenticacao.module.css'
 
 export function TelaCadastro() {
   const navegar = useNavigate()
+  const localizacao = useLocation()
+  const estadoNavegacao = localizacao.state as { de?: string } | null
   const [erroGeral, definirErroGeral] = useState('')
   const [avisoLegal, definirAvisoLegal] = useState('')
   const {
@@ -49,7 +52,7 @@ export function TelaCadastro() {
       await servicoAutenticacao.cadastrarUsuario(dados)
       navegar('/entrar', {
         replace: true,
-        state: { mensagem: 'Conta criada. Entre para acessar seu contexto Pessoal.' },
+        state: { mensagem: 'Conta criada. Entre para acessar seu contexto Pessoal.', de: destinoInternoOuPadrao(estadoNavegacao?.de) },
       })
     } catch (erro) {
       if (erro instanceof ErroAutenticacao && erro.codigo === 'EMAIL_EM_USO') {
@@ -170,7 +173,7 @@ export function TelaCadastro() {
         </Botao>
       </form>
       <div className={estilos.rodapeAutenticacao}>
-        Já tem uma conta? <Link className={estilos.link} to="/entrar">Entrar</Link>
+        Já tem uma conta? <Link className={estilos.link} to="/entrar" state={{ de: destinoInternoOuPadrao(estadoNavegacao?.de) }}>Entrar</Link>
       </div>
     </LayoutAutenticacao>
   )

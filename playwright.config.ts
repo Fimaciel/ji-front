@@ -12,7 +12,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 3,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: 'html',
+  reporter: 'line',
   use: {
     baseURL: urlFront,
     trace: 'on-first-retry',

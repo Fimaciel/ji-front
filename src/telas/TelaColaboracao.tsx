@@ -27,7 +27,12 @@ const entradaDependenteVazia: EntradaDependente = {
 }
 
 function mensagemDoErro(erro: unknown, padrao: string) {
+  if (erro instanceof ErroApi && erro.codigo === 'conta-encerrada') return 'Não é possível enviar convite para uma conta encerrada.'
   return erro instanceof ErroApi ? erro.message : padrao
+}
+
+function rotuloStatus(status: string) {
+  return status === 'CANCELADO' ? 'Cancelado' : status.toLocaleLowerCase('pt-BR')
 }
 
 export function TelaColaboracao() {
@@ -322,8 +327,8 @@ export function TelaColaboracao() {
             {convites.map((convite) => (
               <article key={convite.id} className={estilos.itemLista}>
                 <span className={estilos.marcaContexto}>{convite.emailConvidado.slice(0, 1).toUpperCase()}</span>
-                <div className={estilos.conteudoItem}><strong>{convite.emailConvidado}</strong><span>{convite.papelProposto.toLocaleLowerCase('pt-BR')} · {convite.status.toLocaleLowerCase('pt-BR')}</span><small>Expira em {new Date(convite.dataExpiracao).toLocaleDateString('pt-BR')}</small></div>
-                {convite.status === 'PENDENTE' ? <div className={estilos.acoesItem}><Botao variante="fantasma" carregando={processando === `reenviar-${convite.id}`} onClick={() => void acaoConvite(convite, 'reenviar')}>Reenviar</Botao><Botao variante="fantasma" onClick={() => void acaoConvite(convite, 'cancelar')}>Cancelar</Botao></div> : <span className={estilos.distintivo}>{convite.status.toLocaleLowerCase('pt-BR')}</span>}
+                <div className={estilos.conteudoItem}><strong>{convite.emailConvidado}</strong><span>{convite.papelProposto.toLocaleLowerCase('pt-BR')} · {rotuloStatus(convite.status)}</span><small>Expira em {new Date(convite.dataExpiracao).toLocaleDateString('pt-BR')}</small></div>
+                {convite.status === 'PENDENTE' ? <div className={estilos.acoesItem}><Botao variante="fantasma" carregando={processando === `reenviar-${convite.id}`} onClick={() => void acaoConvite(convite, 'reenviar')}>Reenviar</Botao><Botao variante="fantasma" onClick={() => void acaoConvite(convite, 'cancelar')}>Cancelar</Botao></div> : <span className={estilos.distintivo}>{rotuloStatus(convite.status)}</span>}
               </article>
             ))}
             {convites.length === 0 ? <p className={estilos.estadoVazio}>Nenhum convite enviado.</p> : null}

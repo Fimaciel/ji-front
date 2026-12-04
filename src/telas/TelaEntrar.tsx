@@ -10,7 +10,7 @@ import { LayoutAutenticacao } from '../componentes/LayoutAutenticacao'
 import { Mensagem } from '../componentes/Mensagem'
 import type { DadosLogin } from '../validacoes/esquemasAutenticacao'
 import { esquemaLogin } from '../validacoes/esquemasAutenticacao'
-import { limparAvisoEncerramento, obterAvisoEncerramento } from '../servicos/avisosNavegacao'
+import { destinoInternoOuPadrao, limparAvisoEncerramento, obterAvisoEncerramento } from '../servicos/avisosNavegacao'
 import estilos from './Autenticacao.module.css'
 
 interface EstadoNavegacao {
@@ -50,8 +50,8 @@ export function TelaEntrar() {
       navegar(
         sessao.selecaoContextoNecessaria
           ? '/selecionar-contexto'
-          : estado?.de?.startsWith('/') ? estado.de : '/app',
-        { replace: true },
+          : destinoInternoOuPadrao(estado?.de),
+        { replace: true, state: sessao.selecaoContextoNecessaria ? { de: destinoInternoOuPadrao(estado?.de) } : undefined },
       )
     } catch {
       definirErroGeral('Não foi possível entrar. Confira o e-mail e a senha.')
@@ -95,7 +95,7 @@ export function TelaEntrar() {
         </Botao>
       </form>
       <div className={estilos.rodapeAutenticacao}>
-        Não tem uma conta? <Link className={estilos.link} to="/cadastro">Criar conta</Link>
+        Não tem uma conta? <Link className={estilos.link} to="/cadastro" state={{ de: destinoInternoOuPadrao(estado?.de) }}>Criar conta</Link>
       </div>
     </LayoutAutenticacao>
   )

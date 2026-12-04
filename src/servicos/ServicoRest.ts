@@ -690,6 +690,35 @@ export class ServicoRest implements ServicoAutenticacao, ServicoConta, ServicoFi
     return mapearConfiguracao(resposta)
   }
 
+  async exportarDadosTitular(): Promise<ArquivoDownload> {
+    const resposta = await this.buscarAutenticado('/api/v1/usuarios/me/exportacao')
+    const tipoConteudo = resposta.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase()
+    if (tipoConteudo !== 'application/json') {
+      throw new ErroApi('tipo-arquivo-invalido', 'O servidor não retornou um arquivo JSON de exportação.', {}, resposta.status)
+    }
+    const conteudo = await resposta.blob()
+    try {
+      JSON.parse(await conteudo.text())
+    } catch {
+      throw new ErroApi('resposta-invalida', 'O servidor não retornou dados JSON válidos para exportação.', {}, resposta.status)
+    }
+    const disposicao = resposta.headers.get('Content-Disposition') ?? ''
+    const utf8 = disposicao.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+    const simples = disposicao.match(/filename="?([^";]+)"?/i)?.[1]
+    const fallback = `exportacao-dados-ji-${new Date().toISOString().slice(0, 10)}.json`
+    let nome = fallback
+    try {
+      const nomeDecodificado = decodeURIComponent(utf8 ?? simples ?? '')
+      if (/^exportacao-dados-ji-\d{4}-\d{2}-\d{2}\.json$/i.test(nomeDecodificado)) nome = nomeDecodificado
+    } catch {
+      nome = fallback
+    }
+    return {
+      conteudo,
+      nome,
+    }
+  }
+
   async encerrarConta() {
     await this.requisitar('/api/v1/usuarios/me', { method: 'DELETE' }, true)
     limparArmazenamentoJi()

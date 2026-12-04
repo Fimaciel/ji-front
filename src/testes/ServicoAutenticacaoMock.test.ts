@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  adicionarColaboradorElegivelMock,
   obterContaUsuarioMock,
+  obterConvitesMock,
+  obterConvitesEnviadosMock,
   obterEventosAuditoriaMock,
+  obterParticipantesContextoMock,
   reiniciarAutenticacaoMock,
   ServicoAutenticacaoMock,
 } from '../mocks/ServicoAutenticacaoMock'
@@ -54,6 +58,98 @@ describe('ServicoAutenticacaoMock', () => {
     expect(Date.parse(conta?.usuario.criadoEm ?? '')).not.toBeNaN()
     expect(conta?.usuario.atualizadoEm).toBe(conta?.usuario.criadoEm)
     expect(JSON.stringify(conta)).not.toContain(cadastroAna.senha)
+  })
+
+  it('impede encerrar a conta do único administrador de contexto compartilhado', async () => {
+    await servico.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servico.criarContexto('Contexto familiar')
+
+    await expect(servico.encerrarConta()).rejects.toMatchObject({
+      codigo: 'ultimo-administrador',
+      status: 409,
+      message: expect.stringContaining('Colaboração'),
+    })
+    expect(obterContaUsuarioMock(EMAIL_DEMONSTRACAO)?.usuario.ativo).toBe(true)
+  })
+
+  it('cancela convites recebidos pendentes ao encerrar a conta', async () => {
+    await servico.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-demonstracao')?.status).toBe('PENDENTE')
+
+    await servico.encerrarConta()
+
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-demonstracao')?.status).toBe('CANCELADO')
+    expect(obterContaUsuarioMock(EMAIL_DEMONSTRACAO)?.usuario.ativo).toBe(false)
+  })
+
+  it('limita convites à conta destinatária e exporta somente os próprios convites', async () => {
+    await servico.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
+
+    const lista = await servico.listarConvites()
+    expect(lista.map((convite) => convite.id)).toEqual(expect.arrayContaining(['convite-demonstracao', 'convite-divergente']))
+    expect(lista.some((convite) => convite.id === 'convite-cadastro')).toBe(false)
+    await expect(servico.recusarConvite('convite-cadastro')).rejects.toMatchObject({ codigo: 'convite-invalido', status: 404 })
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-cadastro')?.status).toBe('PENDENTE')
+
+    const arquivo = await servico.exportarDadosTitular()
+    const dados = JSON.parse(await arquivo.conteudo.text()) as {
+      convitesRecebidos: Array<Record<string, unknown> & { id: string }>
+      convitesEnviados: Array<Record<string, unknown>>
+    }
+    expect(dados.convitesRecebidos.map((convite) => convite.id)).toEqual(expect.arrayContaining(['convite-demonstracao', 'convite-divergente']))
+    expect(dados.convitesRecebidos.some((convite) => convite.id === 'convite-cadastro')).toBe(false)
+    expect(dados.convitesRecebidos.every((convite) => !('emailConvidado' in convite))).toBe(true)
+    expect(dados.convitesEnviados).toEqual([])
+  })
+
+  it('promove sucessor elegível, encerra a participação e cancela só os convites do titular', async () => {
+    await servico.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
+    const contexto = await servico.criarContexto('Contexto com sucessor')
+    await servico.cadastrarUsuario(cadastroAna)
+    const sucessorId = adicionarColaboradorElegivelMock(contexto.id, cadastroAna.email)
+    await servico.selecionarContexto(contexto.id)
+    const conviteEnviado = await servico.convidarColaborador('destinatario.teste@example.test')
+
+    await servico.encerrarConta()
+
+    expect(obterConvitesEnviadosMock(contexto.id).find((convite) => convite.id === conviteEnviado.id)?.status).toBe('CANCELADO')
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-demonstracao')?.status).toBe('CANCELADO')
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-divergente')?.status).toBe('CANCELADO')
+    expect(obterConvitesMock().find((convite) => convite.id === 'convite-cadastro')?.status).toBe('PENDENTE')
+    const participantesContexto = obterParticipantesContextoMock(contexto.id)
+    expect(participantesContexto.find((participante) => participante.id === sucessorId)).toMatchObject({
+      papel: 'ADMINISTRADOR',
+      ativo: true,
+    })
+    expect(participantesContexto.find((participante) => participante.usuarioId === 'usuario-demonstracao')).toMatchObject({
+      papel: 'ADMINISTRADOR',
+      ativo: false,
+    })
+    const sessaoSucessora = await servico.entrar({ email: cadastroAna.email, senha: cadastroAna.senha, lembrar: false })
+    expect(sessaoSucessora.contextos.find((item) => item.id === contexto.id)?.papel).toBe('ADMINISTRADOR')
+    await servico.selecionarContexto(contexto.id)
+    await expect(servico.convidarColaborador('nova.pessoa@example.test')).resolves.toMatchObject({ status: 'PENDENTE' })
+  })
+
+  it('inclui na exportação um convite de colaboração recebido e redige o endereço de terceiros', async () => {
+    await servico.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
+    const contexto = await servico.criarContexto('Contexto para convite recebido')
+    await servico.selecionarContexto(contexto.id)
+    const convite = await servico.convidarColaborador(cadastroAna.email)
+    await servico.encerrarSessao()
+    await servico.cadastrarUsuario(cadastroAna)
+    await servico.entrar({ email: cadastroAna.email, senha: cadastroAna.senha, lembrar: false })
+
+    const arquivo = await servico.exportarDadosTitular()
+    const dados = JSON.parse(await arquivo.conteudo.text()) as {
+      convitesRecebidos: Array<Record<string, unknown> & { id: string }>
+    }
+    expect(dados.convitesRecebidos.find((item) => item.id === convite.id)).toMatchObject({
+      contextoNome: 'Contexto para convite recebido',
+      status: 'PENDENTE',
+      destinatarioRedigido: true,
+    })
+    expect(dados.convitesRecebidos.find((item) => item.id === convite.id)).not.toHaveProperty('emailConvidado')
   })
 
   it('rejeita e-mail e CPF já vinculados a contas ativas', async () => {

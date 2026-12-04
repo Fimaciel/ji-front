@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from '../componentes/Botao'
 import { LogoJi } from '../componentes/LogoJi'
 import { Mensagem } from '../componentes/Mensagem'
 import estilos from './Contextos.module.css'
+import { destinoInternoOuPadrao } from '../servicos/avisosNavegacao'
 
 export function TelaSelecionarContexto() {
   const { sessao, selecionarContexto, sair } = useAutenticacao()
   const navegar = useNavigate()
+  const localizacao = useLocation()
+  const destino = destinoInternoOuPadrao((localizacao.state as { de?: string } | null)?.de)
   const [selecionado, definirSelecionado] = useState(sessao?.contextoAtivo.id ?? '')
   const [salvando, definirSalvando] = useState(false)
   const [erro, definirErro] = useState('')
@@ -20,7 +23,7 @@ export function TelaSelecionarContexto() {
     definirErro('')
     try {
       await selecionarContexto(selecionado)
-      navegar('/app', { replace: true })
+      navegar(destino, { replace: true })
     } catch {
       definirErro('Não foi possível selecionar o contexto. Tente novamente.')
     } finally {

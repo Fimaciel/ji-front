@@ -12,7 +12,7 @@ describe('serviço financeiro mock', () => {
 
   it('gerencia categorias personalizadas e protege nomes já disponíveis', async () => {
     const iniciais = await servico.listarCategorias()
-    expect(iniciais.filter((categoria) => categoria.tipo === 'PADRAO')).toHaveLength(6)
+    expect(iniciais.filter((categoria) => categoria.tipo === 'PADRAO')).toHaveLength(7)
 
     const categoria = await servico.criarCategoria('  Assinaturas  ')
     expect(categoria).toMatchObject({ nome: 'Assinaturas', tipo: 'PERSONALIZADA' })
@@ -153,5 +153,11 @@ describe('serviço financeiro mock', () => {
 
     await expect(servico.desfazerUltimaImportacao()).resolves.toMatchObject({ status: 'DESFEITA' })
     expect((await servico.listarTransacoes()).totalItens).toBe(2)
+  })
+
+  it('analisa CSV e expõe Cartão de crédito entre as categorias', async () => {
+    const analise = await servico.analisarImportacao(new File(['data,descricao,valor,tipo'], 'extrato.csv', { type: 'text/csv' }))
+    expect(analise.formato).toBe('CSV')
+    expect((await servico.listarCategorias()).map((categoria) => categoria.nome)).toContain('Cartão de crédito')
   })
 })

@@ -93,7 +93,7 @@ export interface DashboardResumo {
   geradoEm: string
 }
 
-export type FormatoImportacao = 'PDF' | 'XLSX'
+export type FormatoImportacao = 'PDF' | 'XLSX' | 'CSV'
 export type StatusImportacao = 'CONCLUIDA' | 'DESFEITA'
 export type FormatoRelatorio = 'PDF' | 'XLSX'
 

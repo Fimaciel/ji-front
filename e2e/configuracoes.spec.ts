@@ -42,6 +42,7 @@ test.describe('configurações da Sprint 2', () => {
     await page.getByRole('button', { name: 'Encerrar conta' }).click()
     const modal = page.getByRole('dialog', { name: 'Encerrar sua conta?' })
     await expect(modal).toContainText('dados serão preservados, não removidos')
+    await expect(modal).toContainText('Convites pendentes enviados por você e recebidos por você também serão cancelados.')
     await expect(modal.getByRole('button', { name: 'Encerrar conta' })).toBeDisabled()
     await modal.getByLabel('Digite EXCLUIR para confirmar').fill('EXCLUIR')
     await modal.getByRole('button', { name: 'Encerrar conta' }).click()
@@ -53,5 +54,37 @@ test.describe('configurações da Sprint 2', () => {
       ...Object.keys(sessionStorage),
     ].filter((chave) => chave.startsWith('ji:')))
     expect(chavesJi).toEqual([])
+  })
+
+  test('orienta a transferir a administração quando é o único administrador', async ({ page }) => {
+    await page.goto('/entrar')
+    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await abrirTela(page, 'Contextos')
+    await page.getByRole('button', { name: 'Novo contexto' }).click()
+    await page.getByLabel('Nome do contexto').fill('Contexto sem sucessor')
+    await page.getByRole('button', { name: 'Criar contexto' }).click()
+    await expect(page.getByRole('region', { name: 'Contextos cadastrados' }).getByText('Contexto sem sucessor')).toBeVisible()
+    await abrirTela(page, 'Configurações')
+
+    await page.getByRole('button', { name: 'Encerrar conta' }).click()
+    const modal = page.getByRole('dialog', { name: 'Encerrar sua conta?' })
+    await modal.getByLabel('Digite EXCLUIR para confirmar').fill('EXCLUIR')
+    await modal.getByRole('button', { name: 'Encerrar conta' }).click()
+
+    await expect(page.getByRole('alert')).toContainText('Você é o último administrador')
+    await expect(page.getByRole('link', { name: 'Colaboração' })).toHaveAttribute('href', '/app/colaboracao')
+    await expect(modal).toBeVisible()
+  })
+
+  test('exporta os dados do titular com arquivo JSON e mensagem de sucesso', async ({ page }) => {
+    await entrar(page)
+    await expect(page.getByRole('heading', { name: 'Privacidade e dados' })).toBeVisible()
+    await expect(page.getByText(/Dados de outros titulares não são incluídos/)).toBeVisible()
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Baixar meus dados' }).click()
+    const arquivo = await download
+    expect(arquivo.suggestedFilename()).toMatch(/^exportacao-dados-ji-\d{4}-\d{2}-\d{2}\.json$/)
+    await expect(page.getByRole('status')).toContainText('Sua exportação de dados foi baixada.')
   })
 })

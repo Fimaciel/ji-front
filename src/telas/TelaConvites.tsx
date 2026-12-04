@@ -6,6 +6,10 @@ import { servicoContextos } from '../servicos/instanciaAutenticacao'
 import type { ConviteContexto } from '../tipos/autenticacao'
 import estilos from './Contextos.module.css'
 
+function rotuloStatus(status: string) {
+  return status === 'CANCELADO' ? 'Cancelado' : status.toLocaleLowerCase('pt-BR')
+}
+
 export function TelaConvites() {
   const { recarregarContextos } = useAutenticacao()
   const [convites, definirConvites] = useState<ConviteContexto[]>([])
@@ -63,7 +67,7 @@ export function TelaConvites() {
                 <Botao variante="fantasma" disabled={Boolean(processando)} onClick={() => responder(convite, false)}>Recusar</Botao>
                 <Botao carregando={processando === convite.id} onClick={() => responder(convite, true)}>Aceitar</Botao>
               </div>
-            ) : <span className={estilos.distintivo}>{convite.status.toLocaleLowerCase('pt-BR')}</span>}
+            ) : <span className={estilos.distintivo}>{rotuloStatus(convite.status)}</span>}
           </article>
         ))}
         {convites.length === 0 ? <p className={estilos.estadoVazio}>Você não possui convites.</p> : null}

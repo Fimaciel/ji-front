@@ -64,6 +64,7 @@ export function TelaConfiguracoes() {
   const [salvandoConfiguracao, definirSalvandoConfiguracao] = useState(false)
   const [confirmacaoExclusao, definirConfirmacaoExclusao] = useState('')
   const [encerrandoConta, definirEncerrandoConta] = useState(false)
+  const [exportandoDados, definirExportandoDados] = useState(false)
 
   const formularioPerfil = useForm<DadosPerfil>({
     resolver: zodResolver(esquemaPerfil),
@@ -224,10 +225,34 @@ export function TelaConfiguracoes() {
         registrarAvisoEncerramento()
         navegar('/entrar', { replace: true })
       })
-    } catch {
-      definirModal(null)
-      definirFeedback({ tom: 'erro', texto: 'Não foi possível encerrar a conta. Tente novamente.' })
+    } catch (erro) {
+      if (erro instanceof ErroApi && erro.codigo === 'ultimo-administrador') {
+        definirFeedback({ tom: 'erro', texto: 'Você é o último administrador de um contexto. Transfira a administração ou remova-se da colaboração antes de encerrar a conta.' })
+      } else {
+        definirModal(null)
+        definirFeedback({ tom: 'erro', texto: 'Não foi possível encerrar a conta. Tente novamente.' })
+      }
       definirEncerrandoConta(false)
+    }
+  }
+
+  async function exportarDadosTitular() {
+    if (exportandoDados) return
+    definirExportandoDados(true)
+    definirFeedback(null)
+    try {
+      const arquivo = await servicoConta.exportarDadosTitular()
+      const url = URL.createObjectURL(arquivo.conteudo)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = arquivo.nome
+      link.click()
+      URL.revokeObjectURL(url)
+      definirFeedback({ tom: 'sucesso', texto: 'Sua exportação de dados foi baixada.' })
+    } catch {
+      definirFeedback({ tom: 'erro', texto: 'Não foi possível exportar seus dados. Tente novamente.' })
+    } finally {
+      definirExportandoDados(false)
     }
   }
 
@@ -342,6 +367,17 @@ export function TelaConfiguracoes() {
         </div>
       </section>
 
+      <section className={estilos.secao} aria-labelledby="titulo-privacidade">
+        <div className={estilos.cabecalhoSecao}>
+          <span className={estilos.iconeSecao}><IconeEscudo tamanho={19} /></span>
+          <div><h2 id="titulo-privacidade">Privacidade e dados</h2><p>Baixe uma cópia dos dados associados à sua conta.</p></div>
+        </div>
+        <div className={`${estilos.conteudoSecao} ${estilos.acaoHorizontal}`}>
+          <p>O arquivo inclui seu perfil, configurações, contextos, participações, transações, categorias, orçamentos, convites, dependentes, importações e auditoria. Dados de outros titulares não são incluídos.</p>
+          <Botao type="button" variante="secundario" carregando={exportandoDados} onClick={exportarDadosTitular}>Baixar meus dados</Botao>
+        </div>
+      </section>
+
       <section className={`${estilos.secao} ${estilos.zonaPerigo}`} aria-labelledby="titulo-encerrar">
         <div className={estilos.cabecalhoSecao}>
           <span className={estilos.iconePerigo}><IconeAlerta tamanho={19} /></span>
@@ -366,8 +402,9 @@ export function TelaConfiguracoes() {
       ) : null}
 
       {modal === 'encerrar' ? (
-        <ModalConfirmacao titulo="Encerrar sua conta?" descricao="Esta ação bloqueia novos acessos e não oferece reativação pelo aplicativo. Seus dados serão preservados, não removidos." fechar={() => definirModal(null)} acoes={<><Botao variante="secundario" onClick={() => definirModal(null)}>Cancelar</Botao><Botao className={estilos.botaoPerigo} disabled={confirmacaoExclusao !== 'EXCLUIR'} carregando={encerrandoConta} onClick={confirmarEncerramento}>Encerrar conta</Botao></>}>
+        <ModalConfirmacao titulo="Encerrar sua conta?" descricao="Esta ação bloqueia novos acessos e não oferece reativação pelo aplicativo. Seus dados serão preservados, não removidos. Convites pendentes enviados por você e recebidos por você também serão cancelados." fechar={() => definirModal(null)} acoes={<><Botao variante="secundario" onClick={() => definirModal(null)}>Cancelar</Botao><Botao className={estilos.botaoPerigo} disabled={confirmacaoExclusao !== 'EXCLUIR'} carregando={encerrandoConta} onClick={confirmarEncerramento}>Encerrar conta</Botao></>}>
           <CampoFormulario id="confirmacao-encerramento" rotulo="Digite EXCLUIR para confirmar" value={confirmacaoExclusao} onChange={(evento) => definirConfirmacaoExclusao(evento.target.value)} autoComplete="off" />
+          <p>Se você for o último administrador, a conta não será encerrada. Acesse <a href="/app/colaboracao">Colaboração</a> para transferir a administração.</p>
         </ModalConfirmacao>
       ) : null}
     </div>

@@ -52,7 +52,7 @@ test.describe('dashboard e orçamentos da Sprint 4', () => {
 
     const painel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Fluxo do mês' }) })
     const grafico = painel.getByRole('img', { name: NOME_GRAFICO })
-    await expect(grafico).toHaveAccessibleDescription(/01 de nov.*entradas acumuladas R\$\s0,00.*saídas acumuladas R\$\s184,50/)
+    await expect(grafico).toHaveAccessibleDescription(/01 de nov.*entradas acumuladas R\$\s3\.500,00.*saídas acumuladas R\$\s184,50/)
     await expect(painel.getByText('1 dia com registros')).toBeVisible()
     await expect(painel.getByText('01 de nov', { exact: true })).toHaveCount(1)
     const series = grafico.locator('polyline')

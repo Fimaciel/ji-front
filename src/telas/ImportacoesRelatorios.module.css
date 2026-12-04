@@ -79,9 +79,11 @@
 .gradeRelatorio { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .7fr); gap: 28px; }
 .barras { padding-top: 10px; }
 .barra { padding: 10px 0; border-bottom: 1px solid var(--ji-borda-suave); }
-.barra div { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
-.barra span { height: 5px; margin-top: 7px; border-radius: 999px; display: block; background: var(--ji-trilho); overflow: hidden; }
-.barra i { height: 100%; display: block; border-radius: inherit; background: var(--ji-primaria); }
+.rotuloBarra { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 11px; }
+.rotuloBarra span { min-width: 0; color: var(--ji-texto); line-height: 1.45; overflow-wrap: anywhere; }
+.rotuloBarra strong { flex: 0 0 auto; white-space: nowrap; font-weight: 600; }
+.trilhoBarra { height: 5px; margin-top: 7px; border-radius: 999px; display: block; background: var(--ji-trilho); overflow: hidden; }
+.trilhoBarra i { height: 100%; display: block; border-radius: inherit; background: var(--ji-primaria); }
 .estado { min-height: 210px; display: grid; place-items: center; color: var(--ji-texto-secundario); font-size: 12px; text-align: center; }
 .acoesExportacao { display: flex; gap: 8px; }
 
