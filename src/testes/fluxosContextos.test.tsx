@@ -9,6 +9,7 @@ import { ProvedorTema } from '../tema/ProvedorTema'
 import { servicoAutenticacao, servicoContextos } from '../servicos/instanciaAutenticacao'
 import { ErroApi } from '../tipos/api'
 
+const EMAIL_DEMONSTRACAO = 'filipe.lopes@email.com'
 const SENHA_DEMONSTRACAO = 'Ji@12345'
 
 function renderizar(rota = '/entrar') {
@@ -22,7 +23,8 @@ function renderizar(rota = '/entrar') {
 }
 
 async function entrar(pessoa: ReturnType<typeof usuario.setup>) {
-  await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+  await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+  await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
   await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
   await screen.findByRole('heading', { name: 'Visão geral' })
 }
@@ -44,7 +46,8 @@ describe('fluxos de contextos e convites', () => {
 
     await pessoa.click(screen.getByLabelText('Abrir menu do usuário'))
     await pessoa.click(screen.getByRole('button', { name: 'Sair' }))
-    await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+    await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('heading', { name: 'Onde você quer entrar?' })).toBeInTheDocument()
@@ -77,7 +80,8 @@ describe('fluxos de contextos e convites', () => {
     const pessoa = usuario.setup()
     renderizar('/convite/convite-demonstracao')
     await pessoa.click(await screen.findByRole('link', { name: 'Entrar para responder' }))
-    await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+    await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Família Oliveira' })).toBeInTheDocument()
   })
@@ -88,7 +92,8 @@ describe('fluxos de contextos e convites', () => {
     await pessoa.click(await screen.findByRole('link', { name: 'Entrar para responder' }))
     await pessoa.click(await screen.findByRole('link', { name: 'Criar conta' }))
     await pessoa.click(await screen.findByRole('link', { name: /^Entrar$/ }))
-    await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+    await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('heading', { name: 'Família Oliveira' })).toBeInTheDocument()
@@ -96,12 +101,13 @@ describe('fluxos de contextos e convites', () => {
 
   it('preserva o link do convite ao exigir seleção de contexto', async () => {
     const pessoa = usuario.setup()
-    await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     await servicoContextos.criarContexto('Contexto alternativo')
     await servicoAutenticacao.encerrarSessao()
     renderizar('/convite/convite-demonstracao')
     await pessoa.click(await screen.findByRole('link', { name: 'Entrar para responder' }))
-    await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+    await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Onde você quer entrar?' })).toBeInTheDocument()
     await pessoa.click(screen.getByText('Contexto alternativo'))
@@ -125,7 +131,7 @@ describe('fluxos de contextos e convites', () => {
 
   it('explica que um convite expirado ou respondido não pode ser aceito', async () => {
     const pessoa = usuario.setup()
-    await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     const aceitar = vi.spyOn(servicoContextos, 'aceitarConvite').mockRejectedValueOnce(
       new ErroApi('convite-indisponivel', 'O convite expirou ou já foi respondido.', {}, 400),
     )
@@ -145,7 +151,9 @@ describe('fluxos de contextos e convites', () => {
     await pessoa.type(screen.getByLabelText('Sobrenome'), 'Sintética')
     await pessoa.clear(screen.getByLabelText('E-mail'))
     await pessoa.type(screen.getByLabelText('E-mail'), 'cadastro.convite@example.test')
+    await pessoa.type(screen.getByLabelText('Confirmar e-mail'), 'cadastro.convite@example.test')
     await pessoa.type(screen.getByLabelText('Senha'), 'Senha!123')
+    await pessoa.type(screen.getByLabelText('Confirmar senha'), 'Senha!123')
     await pessoa.click(screen.getByRole('checkbox', { name: /Li e aceito/i }))
     await pessoa.click(screen.getByRole('button', { name: 'Criar conta' }))
     await screen.findByRole('heading', { name: 'Entrar na sua conta' })
@@ -159,7 +167,7 @@ describe('fluxos de contextos e convites', () => {
 
 
   it('aceita link para conta existente com um contexto e atualiza os contextos', async () => {
-    await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     await servicoContextos.aceitarConvite('convite-demonstracao')
     const contextos = await servicoContextos.listarContextos()
     expect(contextos.some((contexto) => contexto.nome === 'Família Oliveira')).toBe(true)
@@ -167,10 +175,10 @@ describe('fluxos de contextos e convites', () => {
 
 
   it('mantém o link após login quando a conta precisa selecionar contexto', async () => {
-    await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     await servicoContextos.criarContexto('Contexto secundário')
     await servicoAutenticacao.encerrarSessao()
-    const sessao = await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    const sessao = await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     expect(sessao.selecaoContextoNecessaria).toBe(true)
     await servicoContextos.aceitarConvite('convite-demonstracao')
     expect((await servicoContextos.listarContextos()).length).toBe(3)
@@ -189,7 +197,7 @@ describe('fluxos de contextos e convites', () => {
     await servicoAutenticacao.entrar({ email: 'conta.divergente@example.test', senha: 'Senha!123', lembrar: false })
     await expect(servicoContextos.aceitarConvite('convite-demonstracao')).rejects.toMatchObject({ codigo: 'convite-invalido', status: 404 } satisfies Partial<ErroApi>)
     await servicoAutenticacao.encerrarSessao()
-    await servicoAutenticacao.entrar({ email: 'filipe.lopes@email.com', senha: SENHA_DEMONSTRACAO, lembrar: false })
+    await servicoAutenticacao.entrar({ email: EMAIL_DEMONSTRACAO, senha: SENHA_DEMONSTRACAO, lembrar: false })
     expect((await servicoContextos.detalharConvite('convite-demonstracao')).status).toBe('PENDENTE')
   })
 })

@@ -13,7 +13,9 @@ const cadastroValido = {
   cpf: '',
   dataNascimento: '',
   email: 'ana@email.com',
+  confirmarEmail: 'ana@email.com',
   senha: 'Senha123',
+  confirmarSenha: 'Senha123',
   aceitouTermos: true,
 }
 
@@ -28,7 +30,9 @@ describe('validações de autenticação', () => {
       nome: '',
       sobrenome: '',
       email: '',
+      confirmarEmail: '',
       senha: '',
+      confirmarSenha: '',
       aceitouTermos: false,
     })
     expect(obrigatorios.success).toBe(false)

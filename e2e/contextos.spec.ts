@@ -3,11 +3,13 @@ import { expect, test } from '@playwright/test'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
+const EMAIL_DEMONSTRACAO = 'filipe.lopes@email.com'
 const SENHA_DEMONSTRACAO = 'Ji@12345'
 
 async function entrar(page: import('@playwright/test').Page) {
   await page.goto('/entrar')
-  await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+  await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_DEMONSTRACAO)
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
 }
@@ -32,7 +34,8 @@ test.describe('contextos e convites da Sprint 5', () => {
 
     await page.getByLabel('Abrir menu do usuário').click()
     await page.getByRole('button', { name: 'Sair' }).click()
-    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_DEMONSTRACAO)
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled({ timeout: 10_000 })
     await expect(page.getByRole('heading', { name: 'Onde você quer entrar?' })).toBeVisible()
@@ -50,7 +53,8 @@ test.describe('fluxo de convite por link', () => {
   test('conta existente entra pelo convite, aceita e lista o contexto', async ({ page }) => {
     await abrirConvite(page, 'convite-demonstracao')
     await page.getByRole('link', { name: 'Entrar para responder' }).click()
-    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_DEMONSTRACAO)
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'Família Oliveira', exact: true })).toBeVisible()
     const aceitar = page.getByRole('button', { name: 'Aceitar convite' })
@@ -69,13 +73,15 @@ test.describe('fluxo de convite por link', () => {
     await page.getByRole('link', { name: 'Criar conta' }).click()
     await page.getByLabel('Nome', { exact: true }).fill('Convidada')
     await page.getByLabel('Sobrenome', { exact: true }).fill('Sintética')
-    await page.getByLabel('E-mail').fill('cadastro.convite@example.test')
-    await page.getByLabel('Senha').fill('SenhaConvite9')
+    await page.getByLabel('E-mail', { exact: true }).fill('cadastro.convite@example.test')
+    await page.getByLabel('Confirmar e-mail').fill('cadastro.convite@example.test')
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaConvite9')
+    await page.getByLabel('Confirmar senha').fill('SenhaConvite9')
     await page.getByLabel(/Li e aceito/).check()
     await page.getByRole('button', { name: 'Criar conta' }).click()
     await expect(page.getByRole('status')).toContainText('Conta criada.')
-    await page.getByLabel('E-mail').fill('cadastro.convite@example.test')
-    await page.getByLabel('Senha').fill('SenhaConvite9')
+    await page.getByLabel('E-mail', { exact: true }).fill('cadastro.convite@example.test')
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaConvite9')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'Família Cadastro' })).toBeVisible()
     await page.getByRole('button', { name: 'Aceitar convite' }).click()
@@ -89,13 +95,15 @@ test.describe('fluxo de convite por link', () => {
     await page.getByRole('link', { name: 'Criar conta' }).click()
     await page.getByLabel('Nome', { exact: true }).fill('Conta')
     await page.getByLabel('Sobrenome', { exact: true }).fill('Divergente')
-    await page.getByLabel('E-mail').fill('divergente.e2e@example.test')
-    await page.getByLabel('Senha').fill('SenhaDivergente9')
+    await page.getByLabel('E-mail', { exact: true }).fill('divergente.e2e@example.test')
+    await page.getByLabel('Confirmar e-mail').fill('divergente.e2e@example.test')
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaDivergente9')
+    await page.getByLabel('Confirmar senha').fill('SenhaDivergente9')
     await page.getByLabel(/Li e aceito/).check()
     await page.getByRole('button', { name: 'Criar conta' }).click()
     await expect(page.getByRole('status')).toContainText('Conta criada.')
-    await page.getByLabel('E-mail').fill('divergente.e2e@example.test')
-    await page.getByLabel('Senha').fill('SenhaDivergente9')
+    await page.getByLabel('E-mail', { exact: true }).fill('divergente.e2e@example.test')
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaDivergente9')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'Família Divergente', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Aceitar convite' }).click()
@@ -181,7 +189,7 @@ test.describe('colaboração da Sprint 6', () => {
 
     await expect(page.getByText('Filipe Maciel Lopes (você)')).toBeVisible()
     await page.getByRole('tab', { name: 'Convites enviados' }).click()
-    await page.getByLabel('E-mail').fill('colaborador@email.com')
+    await page.getByLabel('E-mail', { exact: true }).fill('colaborador@email.com')
     await page.getByRole('button', { name: 'Enviar convite' }).click()
     await expect(page.getByText('Convite enviado com validade de sete dias.')).toBeVisible()
 

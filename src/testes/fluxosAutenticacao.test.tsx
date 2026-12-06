@@ -8,6 +8,7 @@ import { ProvedorTema } from '../tema/ProvedorTema'
 import { reiniciarAutenticacaoMock } from '../mocks/ServicoAutenticacaoMock'
 import { servicoAutenticacao } from '../servicos/instanciaAutenticacao'
 
+const EMAIL_DEMONSTRACAO = 'filipe.lopes@email.com'
 const SENHA_DEMONSTRACAO = 'Ji@12345'
 
 function renderizarRota(rota: string) {
@@ -51,7 +52,8 @@ describe('fluxos de autenticação', () => {
     const pessoa = usuario.setup()
     renderizarRota('/entrar')
 
-    await pessoa.type(await screen.findByLabelText('Senha'), SENHA_DEMONSTRACAO)
+    await pessoa.type(await screen.findByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument()
@@ -74,7 +76,9 @@ describe('fluxos de autenticação', () => {
     await pessoa.type(screen.getByLabelText('Nome'), 'Ana')
     await pessoa.type(screen.getByLabelText('Sobrenome'), 'Silva')
     await pessoa.type(screen.getByLabelText('E-mail'), 'ana@email.com')
+    await pessoa.type(screen.getByLabelText('Confirmar e-mail'), 'ana@email.com')
     await pessoa.type(screen.getByLabelText('Senha'), 'Senha123')
+    await pessoa.type(screen.getByLabelText('Confirmar senha'), 'Senha123')
     await pessoa.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Conta criada.')
@@ -86,8 +90,10 @@ describe('fluxos de autenticação', () => {
 
     await pessoa.type(await screen.findByLabelText('Nome'), 'Filipe')
     await pessoa.type(screen.getByLabelText('Sobrenome'), 'Lopes')
-    await pessoa.type(screen.getByLabelText('E-mail'), 'filipe.lopes@email.com')
+    await pessoa.type(screen.getByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
+    await pessoa.type(screen.getByLabelText('Confirmar e-mail'), EMAIL_DEMONSTRACAO)
     await pessoa.type(screen.getByLabelText('Senha'), 'Senha123')
+    await pessoa.type(screen.getByLabelText('Confirmar senha'), 'Senha123')
     await pessoa.click(screen.getByRole('checkbox', { name: /Li e aceito os/i }))
     await pessoa.click(screen.getByRole('button', { name: 'Criar conta' }))
 
@@ -112,7 +118,9 @@ describe('fluxos de autenticação', () => {
     await pessoa.type(screen.getByLabelText('Sobrenome'), 'Souza')
     await pessoa.type(screen.getByLabelText('CPF (opcional)'), '52998224725')
     await pessoa.type(screen.getByLabelText('E-mail'), 'joao@email.com')
+    await pessoa.type(screen.getByLabelText('Confirmar e-mail'), 'joao@email.com')
     await pessoa.type(screen.getByLabelText('Senha'), 'Senha123!')
+    await pessoa.type(screen.getByLabelText('Confirmar senha'), 'Senha123!')
     await pessoa.click(screen.getByRole('checkbox', { name: /Li e aceito os/i }))
     await pessoa.click(screen.getByRole('button', { name: 'Criar conta' }))
 
@@ -147,6 +155,7 @@ describe('fluxos de autenticação', () => {
     const pessoa = usuario.setup()
     const primeiraNavegacao = renderizarRota('/rota-inexistente')
     await screen.findByRole('heading', { name: 'Entrar na sua conta' })
+    await pessoa.type(screen.getByLabelText('E-mail'), EMAIL_DEMONSTRACAO)
     await pessoa.type(screen.getByLabelText('Senha'), SENHA_DEMONSTRACAO)
     await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
     await screen.findByRole('heading', { name: 'Visão geral' })

@@ -1,11 +1,13 @@
 import { abrirTela } from './navegacao'
 import { expect, test } from '@playwright/test'
 
+const EMAIL_DEMONSTRACAO = 'filipe.lopes@email.com'
 const SENHA_DEMONSTRACAO = 'Ji@12345'
 
 async function entrar(page: import('@playwright/test').Page) {
   await page.goto('/entrar')
-  await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+  await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_DEMONSTRACAO)
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await abrirTela(page, 'Configurações')
   await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible()
@@ -58,7 +60,8 @@ test.describe('configurações da Sprint 2', () => {
 
   test('orienta a transferir a administração quando é o único administrador', async ({ page }) => {
     await page.goto('/entrar')
-    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_DEMONSTRACAO)
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await abrirTela(page, 'Contextos')
     await page.getByRole('button', { name: 'Novo contexto' }).click()

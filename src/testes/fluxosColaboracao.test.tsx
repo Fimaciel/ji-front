@@ -18,7 +18,8 @@ function renderizar() {
 }
 
 async function entrarECriarContexto(pessoa: ReturnType<typeof usuario.setup>) {
-  await pessoa.type(await screen.findByLabelText('Senha'), 'Ji@12345')
+  await pessoa.type(await screen.findByLabelText('E-mail'), 'filipe.lopes@email.com')
+  await pessoa.type(screen.getByLabelText('Senha'), 'Ji@12345')
   await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
   await pessoa.click(await screen.findByRole('link', { name: 'Contextos' }))
   await pessoa.click(screen.getByRole('button', { name: 'Novo contexto' }))

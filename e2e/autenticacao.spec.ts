@@ -9,14 +9,16 @@ test.describe('autenticação da Sprint 1', () => {
     await page.getByLabel('Sobrenome', { exact: true }).fill('Silva')
     await page.getByLabel('CPF (opcional)').fill('52998224725')
     await page.getByLabel('Data de nascimento (opcional)').fill('1994-06-15')
-    await page.getByLabel('E-mail').fill('ana.silva@email.com')
-    await page.getByLabel('Senha').fill('Senha123')
+    await page.getByLabel('E-mail', { exact: true }).fill('ana.silva@email.com')
+    await page.getByLabel('Confirmar e-mail').fill('ana.silva@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill('Senha123')
+    await page.getByLabel('Confirmar senha').fill('Senha123')
     await page.getByRole('checkbox', { name: /Li e aceito os/i }).check()
     await page.getByRole('button', { name: 'Criar conta' }).click()
 
     await expect(page.getByRole('status')).toContainText('Conta criada.')
-    await page.getByLabel('E-mail').fill('ana.silva@email.com')
-    await page.getByLabel('Senha').fill('Senha123')
+    await page.getByLabel('E-mail', { exact: true }).fill('ana.silva@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill('Senha123')
     await page.getByRole('button', { name: 'Entrar' }).click()
 
     await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
@@ -40,22 +42,22 @@ test.describe('autenticação da Sprint 1', () => {
 
   test('trata login válido e inválido sem revelar qual credencial falhou', async ({ page }) => {
     await page.goto('/entrar')
-    await page.getByLabel('E-mail').fill('ninguem@email.com')
-    await page.getByLabel('Senha').fill('Senha123')
+    await page.getByLabel('E-mail', { exact: true }).fill('ninguem@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill('Senha123')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('alert')).toHaveText(
       'Não foi possível entrar. Confira o e-mail e a senha.',
     )
 
-    await page.getByLabel('E-mail').fill('filipe.lopes@email.com')
-    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByLabel('E-mail', { exact: true }).fill('filipe.lopes@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
   })
 
   test('recupera, redefine e invalida o link utilizado', async ({ page }) => {
     await page.goto('/recuperar-senha')
-    await page.getByLabel('E-mail').fill('filipe.lopes@email.com')
+    await page.getByLabel('E-mail', { exact: true }).fill('filipe.lopes@email.com')
     await page.getByRole('button', { name: 'Enviar link de recuperação' }).click()
 
     await expect(page.getByRole('heading', { name: 'Link enviado' })).toBeVisible()
@@ -78,6 +80,7 @@ test.describe('autenticação da Sprint 1', () => {
   test('habilita o reenvio depois de sessenta segundos', async ({ page }) => {
     await page.clock.install()
     await page.goto('/recuperar-senha')
+    await page.getByLabel('E-mail', { exact: true }).fill('filipe.lopes@email.com')
     await page.getByRole('button', { name: 'Enviar link de recuperação' }).click()
     await page.clock.runFor(200)
 
@@ -100,7 +103,8 @@ test.describe('autenticação da Sprint 1', () => {
     await page.goto('/app')
     await expect(page).toHaveURL(/\/entrar$/)
 
-    await page.getByLabel('Senha').fill(SENHA_DEMONSTRACAO)
+    await page.getByLabel('E-mail', { exact: true }).fill('filipe.lopes@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_DEMONSTRACAO)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page).toHaveURL(/\/app$/)
     await page.getByLabel('Abrir menu do usuário').click()
@@ -115,11 +119,12 @@ test.describe('autenticação da Sprint 1', () => {
     await page.goto('/entrar')
     await expect(page.getByRole('heading', { name: 'Entrar na sua conta' })).toBeVisible()
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel('E-mail')).toBeFocused()
-    await expect(page.getByLabel('E-mail')).toHaveCSS('outline-style', 'solid')
+    await expect(page.getByLabel('E-mail', { exact: true })).toBeFocused()
+    // O destaque de foco fica na caixa do campo, que envolve o campo e o botão de exibir senha.
+    await expect(page.getByLabel('E-mail', { exact: true }).locator('..')).not.toHaveCSS('box-shadow', 'none')
 
-    await page.getByLabel('E-mail').fill('ninguem@email.com')
-    await page.getByLabel('Senha').fill('Senha123')
+    await page.getByLabel('E-mail', { exact: true }).fill('ninguem@email.com')
+    await page.getByLabel('Senha', { exact: true }).fill('Senha123')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.locator('[role="alert"]')).toContainText(
       'Não foi possível entrar. Confira o e-mail e a senha.',

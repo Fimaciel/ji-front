@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test'
 
 async function entrar(page: import('@playwright/test').Page) {
   await page.goto('/entrar')
-  await page.getByLabel('Senha').fill('Ji@12345')
+  await page.getByLabel('E-mail', { exact: true }).fill('filipe.lopes@email.com')
+  await page.getByLabel('Senha', { exact: true }).fill('Ji@12345')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
 }
