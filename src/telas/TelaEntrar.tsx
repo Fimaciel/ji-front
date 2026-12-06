@@ -33,7 +33,7 @@ export function TelaEntrar() {
   } = useForm<DadosLogin>({
     resolver: zodResolver(esquemaLogin),
     defaultValues: {
-      email: 'filipe.lopes@email.com',
+      email: '',
       senha: '',
       lembrar: false,
     },
