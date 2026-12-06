@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '../autenticacao/useAutenticacao'
 import { Botao } from '../componentes/Botao'
 import { CampoFormulario } from '../componentes/CampoFormulario'
 import { IconeEditar, IconeExcluir, IconeMais } from '../componentes/Icones'
+import { ModalConfirmacao } from '../componentes/ModalConfirmacao'
 import { Mensagem } from '../componentes/Mensagem'
 import { servicoContextos } from '../servicos/instanciaAutenticacao'
 import { ErroApi } from '../tipos/api'
@@ -18,6 +19,14 @@ import type {
 import estilos from './Contextos.module.css'
 
 type Secao = 'participantes' | 'dependentes' | 'convites'
+
+interface ConfirmacaoPendente {
+  chave: string
+  titulo: string
+  descricao: string
+  rotuloConfirmacao: string
+  executar(): Promise<void>
+}
 
 const entradaDependenteVazia: EntradaDependente = {
   nome: '',
@@ -46,6 +55,9 @@ export function TelaColaboracao() {
   const [entradaDependente, definirEntradaDependente] = useState<EntradaDependente>(entradaDependenteVazia)
   const [dependenteEmEdicao, definirDependenteEmEdicao] = useState<string | null>(null)
   const [processando, definirProcessando] = useState('')
+  const [confirmacaoPendente, definirConfirmacaoPendente] = useState<ConfirmacaoPendente | null>(null)
+  const [confirmando, definirConfirmando] = useState(false)
+  const confirmacaoEmExecucao = useRef(false)
   const [erro, definirErro] = useState('')
   const [sucesso, definirSucesso] = useState('')
 
@@ -88,10 +100,14 @@ export function TelaColaboracao() {
     return () => { ativo = false }
   }, [administrador, compartilhado])
 
-  function prepararAcao(chave: string) {
-    definirProcessando(chave)
+  function limparMensagens() {
     definirErro('')
     definirSucesso('')
+  }
+
+  function prepararAcao(chave: string) {
+    definirProcessando(chave)
+    limparMensagens()
   }
 
   async function enviarConvite(evento: FormEvent) {
@@ -110,8 +126,21 @@ export function TelaColaboracao() {
   }
 
   async function acaoConvite(convite: ConviteEnviado, acao: 'reenviar' | 'cancelar') {
-    if (acao === 'cancelar' && !window.confirm(`Cancelar o convite enviado para ${convite.emailConvidado}?`)) return
-    prepararAcao(`${acao}-${convite.id}`)
+    if (acao === 'cancelar') {
+      definirConfirmacaoPendente({
+        chave: `cancelar-${convite.id}`,
+        titulo: 'Cancelar convite?',
+        descricao: `O convite enviado para ${convite.emailConvidado} será cancelado e não poderá mais ser aceito.`,
+        rotuloConfirmacao: 'Cancelar convite',
+        executar: () => executarAcaoConvite(convite, acao),
+      })
+      return
+    }
+    await executarAcaoConvite(convite, acao)
+  }
+
+  async function executarAcaoConvite(convite: ConviteEnviado, acao: 'reenviar' | 'cancelar') {
+    if (acao === 'reenviar') prepararAcao(`reenviar-${convite.id}`)
     try {
       if (acao === 'reenviar') await servicoContextos.reenviarConvite(convite.id)
       else await servicoContextos.cancelarConvite(convite.id)
@@ -120,7 +149,7 @@ export function TelaColaboracao() {
     } catch (falha) {
       definirErro(mensagemDoErro(falha, 'Não foi possível atualizar o convite.'))
     } finally {
-      definirProcessando('')
+      if (acao === 'reenviar') definirProcessando('')
     }
   }
 
@@ -159,17 +188,23 @@ export function TelaColaboracao() {
     definirSucesso('')
   }
 
-  async function excluirDependente(dependente: Dependente) {
-    if (!window.confirm(`Excluir o dependente ${dependente.nome}?`)) return
-    prepararAcao(`excluir-dependente-${dependente.id}`)
+  function excluirDependente(dependente: Dependente) {
+    definirConfirmacaoPendente({
+      chave: `excluir-dependente-${dependente.id}`,
+      titulo: 'Excluir dependente?',
+      descricao: `O cadastro de ${dependente.nome} será removido deste contexto.`,
+      rotuloConfirmacao: 'Excluir dependente',
+      executar: () => executarExclusaoDependente(dependente),
+    })
+  }
+
+  async function executarExclusaoDependente(dependente: Dependente) {
     try {
       await servicoContextos.excluirDependente(dependente.id)
       definirSucesso('Dependente excluído.')
       await carregar()
     } catch (falha) {
       definirErro(mensagemDoErro(falha, 'Não foi possível excluir o dependente.'))
-    } finally {
-      definirProcessando('')
     }
   }
 
@@ -186,31 +221,63 @@ export function TelaColaboracao() {
     }
   }
 
-  async function removerParticipante(participante: ParticipanteContexto) {
-    if (!window.confirm(`Remover ${participante.nome} deste contexto?`)) return
-    prepararAcao(`remover-${participante.id}`)
+  function removerParticipante(participante: ParticipanteContexto) {
+    definirConfirmacaoPendente({
+      chave: `remover-${participante.id}`,
+      titulo: 'Remover participante?',
+      descricao: `${participante.nome} perderá acesso a este contexto compartilhado.`,
+      rotuloConfirmacao: 'Remover participante',
+      executar: () => executarRemocaoParticipante(participante),
+    })
+  }
+
+  async function executarRemocaoParticipante(participante: ParticipanteContexto) {
     try {
       await servicoContextos.removerParticipante(participante.id)
       definirSucesso('Participante removido.')
       await carregar()
     } catch (falha) {
       definirErro(mensagemDoErro(falha, 'Não foi possível remover o participante.'))
-    } finally {
-      definirProcessando('')
     }
   }
 
-  async function sairDoContexto() {
-    if (!window.confirm(`Sair do contexto ${contexto?.nome}?`)) return
-    prepararAcao('sair-contexto')
+  function sairDoContexto() {
+    definirConfirmacaoPendente({
+      chave: 'sair-contexto',
+      titulo: 'Sair do contexto?',
+      descricao: `Você deixará o contexto ${contexto?.nome ?? 'compartilhado'} e perderá acesso aos dados dele.`,
+      rotuloConfirmacao: 'Sair do contexto',
+      executar: executarSaidaDoContexto,
+    })
+  }
+
+  async function executarSaidaDoContexto() {
     try {
       await servicoContextos.sairDoContexto()
       await recarregarContextos()
       navegar('/app', { replace: true })
     } catch (falha) {
       definirErro(mensagemDoErro(falha, 'Não foi possível sair do contexto.'))
-      definirProcessando('')
     }
+  }
+
+  async function confirmarAcaoPendente() {
+    if (!confirmacaoPendente || confirmacaoEmExecucao.current) return
+    confirmacaoEmExecucao.current = true
+    definirConfirmando(true)
+    limparMensagens()
+    try {
+      await confirmacaoPendente.executar()
+    } finally {
+      definirConfirmacaoPendente(null)
+      definirConfirmando(false)
+      confirmacaoEmExecucao.current = false
+    }
+  }
+
+  function fecharConfirmacaoPendente() {
+    if (confirmacaoEmExecucao.current) return
+    definirConfirmacaoPendente(null)
   }
 
   if (!compartilhado) {
@@ -273,7 +340,7 @@ export function TelaColaboracao() {
           </div>
           <div className={estilos.acaoPerigosa}>
             <div><strong>Sair deste contexto</strong><span>Seu histórico permanece registrado, mas o acesso é encerrado.</span></div>
-            <Botao variante="secundario" carregando={processando === 'sair-contexto'} onClick={() => void sairDoContexto()}>Sair do contexto</Botao>
+            <Botao variante="secundario" carregando={confirmando && confirmacaoPendente?.chave === 'sair-contexto'} onClick={sairDoContexto}>Sair do contexto</Botao>
           </div>
         </section>
       ) : null}
@@ -334,6 +401,22 @@ export function TelaColaboracao() {
             {convites.length === 0 ? <p className={estilos.estadoVazio}>Nenhum convite enviado.</p> : null}
           </div>
         </section>
+      ) : null}
+
+      {confirmacaoPendente ? (
+        <ModalConfirmacao
+          titulo={confirmacaoPendente.titulo}
+          descricao={confirmacaoPendente.descricao}
+          fechar={fecharConfirmacaoPendente}
+          acoes={(
+            <>
+              <Botao variante="secundario" disabled={confirmando} onClick={fecharConfirmacaoPendente}>Voltar</Botao>
+              <Botao carregando={confirmando} onClick={() => void confirmarAcaoPendente()}>
+                {confirmacaoPendente.rotuloConfirmacao}
+              </Botao>
+            </>
+          )}
+        />
       ) : null}
     </div>
   )

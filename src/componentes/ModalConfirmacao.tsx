@@ -28,28 +28,41 @@ export function ModalConfirmacao({
   useEffect(() => {
     const focoAnterior = document.activeElement as HTMLElement | null
     const modal = modalRef.current
-    modal?.querySelector<HTMLElement>('button, input')?.focus()
+    if (!modal) return
+
+    const obterFocaveis = () => [...modal.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+    )]
+    modal.querySelector<HTMLElement>('button, input')?.focus()
+
+    const observador = new MutationObserver(() => {
+      const focaveis = obterFocaveis()
+      if (!focaveis.some((elemento) => elemento === document.activeElement)) {
+        focaveis[0]?.focus()
+      }
+    })
+    observador.observe(modal, { attributes: true, attributeFilter: ['disabled'], subtree: true })
 
     function controlarTeclado(evento: KeyboardEvent) {
       if (evento.key === 'Escape') fecharRef.current()
-      if (evento.key !== 'Tab' || !modal) return
-      const focaveis = [...modal.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-      )]
+      if (evento.key !== 'Tab') return
+      const focaveis = obterFocaveis()
       if (focaveis.length === 0) return
+      const indiceFocoAtivo = focaveis.findIndex((elemento) => elemento === document.activeElement)
       const primeiro = focaveis[0]
-      const ultimo = focaveis.at(-1)
-      if (evento.shiftKey && document.activeElement === primeiro) {
-        evento.preventDefault()
-        ultimo?.focus()
-      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      const ultimoIndice = focaveis.length - 1
+      if (indiceFocoAtivo === -1 || (!evento.shiftKey && indiceFocoAtivo === ultimoIndice)) {
         evento.preventDefault()
         primeiro.focus()
+      } else if (evento.shiftKey && indiceFocoAtivo === 0) {
+        evento.preventDefault()
+        focaveis[ultimoIndice].focus()
       }
     }
 
     document.addEventListener('keydown', controlarTeclado)
     return () => {
+      observador.disconnect()
       document.removeEventListener('keydown', controlarTeclado)
       focoAnterior?.focus()
     }

@@ -38,18 +38,31 @@ export function TelaCadastro() {
       cpf: '',
       dataNascimento: '',
       email: '',
+      confirmarEmail: '',
       senha: '',
+      confirmarSenha: '',
       aceitouTermos: false,
     },
   })
 
   const senha = useWatch({ control, name: 'senha' })
   const aceitouTermos = useWatch({ control, name: 'aceitouTermos' })
+  const [senhaVisivel, definirSenhaVisivel] = useState(false)
+  const [confirmacaoSenhaVisivel, definirConfirmacaoSenhaVisivel] = useState(false)
 
   async function cadastrar(dados: DadosCadastro) {
     definirErroGeral('')
     try {
-      await servicoAutenticacao.cadastrarUsuario(dados)
+      const dadosConta = {
+        nome: dados.nome,
+        sobrenome: dados.sobrenome,
+        cpf: dados.cpf,
+        dataNascimento: dados.dataNascimento,
+        email: dados.email,
+        senha: dados.senha,
+        aceitouTermos: dados.aceitouTermos,
+      }
+      await servicoAutenticacao.cadastrarUsuario(dadosConta)
       navegar('/entrar', {
         replace: true,
         state: { mensagem: 'Conta criada. Entre para acessar seu contexto Pessoal.', de: destinoInternoOuPadrao(estadoNavegacao?.de) },
@@ -135,15 +148,61 @@ export function TelaCadastro() {
           {...register('email')}
         />
         <CampoFormulario
+          id="confirmar-email"
+          rotulo="Confirmar e-mail"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="Repita seu e-mail"
+          erro={errors.confirmarEmail?.message}
+          {...register('confirmarEmail')}
+        />
+        <CampoFormulario
           id="senha"
           rotulo="Senha"
-          type="password"
+          type={senhaVisivel ? 'text' : 'password'}
           autoComplete="new-password"
           ajuda="Mínimo 8 caracteres, com letra maiúscula e número."
           erro={errors.senha?.message}
+          sufixo={(
+            <button
+              type="button"
+              aria-label={senhaVisivel ? 'Ocultar senha' : 'Mostrar senha'}
+              aria-pressed={senhaVisivel}
+              onClick={() => definirSenhaVisivel((visivel) => !visivel)}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                {senhaVisivel ? <path d="m3 3 18 18" /> : null}
+              </svg>
+            </button>
+          )}
           {...register('senha')}
         />
         {senha ? <IndicadorSenha senha={senha} /> : null}
+        <CampoFormulario
+          id="confirmar-senha"
+          rotulo="Confirmar senha"
+          type={confirmacaoSenhaVisivel ? 'text' : 'password'}
+          autoComplete="new-password"
+          erro={errors.confirmarSenha?.message}
+          sufixo={(
+            <button
+              type="button"
+              aria-label={confirmacaoSenhaVisivel ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+              aria-pressed={confirmacaoSenhaVisivel}
+              onClick={() => definirConfirmacaoSenhaVisivel((visivel) => !visivel)}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                {confirmacaoSenhaVisivel ? <path d="m3 3 18 18" /> : null}
+              </svg>
+            </button>
+          )}
+          {...register('confirmarSenha')}
+        />
         <div className={estilos.linhaTermos}>
           <Checkbox {...register('aceitouTermos')}>
             Li e aceito os{' '}

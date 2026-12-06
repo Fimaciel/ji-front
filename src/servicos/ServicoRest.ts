@@ -798,6 +798,26 @@ export class ServicoRest implements ServicoAutenticacao, ServicoConta, ServicoFi
     )
   }
 
+  async excluirTransacoesEmLote(ids: string[], contextoIdEsperado: string, usuarioIdEsperado: string) {
+    const idsNumericos = ids.map(Number)
+    if (idsNumericos.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+      throw new ErroApi('transacao-id-invalido', 'Há um identificador de transação inválido na seleção.')
+    }
+    const contextoId = Number(contextoIdEsperado)
+    if (!Number.isSafeInteger(contextoId) || contextoId <= 0) {
+      throw new ErroApi('contexto-id-invalido', 'O identificador do contexto confirmado é inválido.')
+    }
+    const usuarioId = Number(usuarioIdEsperado)
+    if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) {
+      throw new ErroApi('usuario-id-invalido', 'O identificador do usuário que confirmou a exclusão é inválido.')
+    }
+
+    await this.requisitar('/api/v1/transacoes/lote', {
+      method: 'DELETE',
+      body: JSON.stringify({ ids: idsNumericos, contextoIdEsperado: contextoId, usuarioIdEsperado: usuarioId }),
+    }, true)
+  }
+
   async obterDashboard(mes?: string): Promise<DashboardResumo> {
     const parametros = mes ? `?mes=${encodeURIComponent(mes)}` : ''
     const dashboard = await this.requisitar<DashboardApi>(

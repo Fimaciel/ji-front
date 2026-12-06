@@ -1,4 +1,5 @@
-import type { ServicoFinanceiro } from '../servicos/ServicoFinanceiro'
+import { LIMITE_EXCLUSAO_TRANSACOES_EM_LOTE, type ServicoFinanceiro } from '../servicos/ServicoFinanceiro'
+import { lerSessaoAtual } from '../servicos/armazenamentoSessao'
 import { dataLocalIso } from '../servicos/dataLocal'
 import { ErroApi } from '../tipos/api'
 import type {
@@ -42,6 +43,13 @@ let proximoIdCategoria = 8
 let proximoIdTransacao = 3
 let proximoIdOrcamento = 3
 let proximoIdImportacao = 1
+
+function removerTransacoes(ids: Set<string>) {
+  transacoes = transacoes.filter((transacao) => !ids.has(transacao.id))
+  for (const [importacaoId, idsImportados] of transacoesPorImportacao) {
+    transacoesPorImportacao.set(importacaoId, idsImportados.filter((id) => !ids.has(id)))
+  }
+}
 
 function dataLocal(diasAtras = 0) {
   const data = new Date()
@@ -257,7 +265,42 @@ export class ServicoFinanceiroMock implements ServicoFinanceiro {
     if (!transacoes.some((transacao) => transacao.id === transacaoId)) {
       throw new ErroApi('transacao-nao-encontrada', 'A transação não foi encontrada.', {}, 404)
     }
-    transacoes = transacoes.filter((transacao) => transacao.id !== transacaoId)
+    removerTransacoes(new Set([transacaoId]))
+  }
+
+  async excluirTransacoesEmLote(ids: string[], contextoIdEsperado: string, usuarioIdEsperado: string) {
+    await aguardarLatencia()
+    const sessao = lerSessaoAtual()
+    if (!sessao) {
+      throw new ErroApi('sessao-invalida', 'Faça login novamente.', {}, 401)
+    }
+    if (ids.length === 0 || ids.length > LIMITE_EXCLUSAO_TRANSACOES_EM_LOTE) {
+      throw new ErroApi('dados-invalidos', 'Informe entre 1 e 1.000 IDs de transação.', {}, 400)
+    }
+    if (sessao.usuario.id !== usuarioIdEsperado) {
+      throw new ErroApi(
+        'usuario-autenticado-divergente',
+        'O usuário autenticado difere do usuário que confirmou a exclusão em lote.',
+        {},
+        409,
+      )
+    }
+    if (sessao.contextoAtivo.id !== contextoIdEsperado) {
+      throw new ErroApi(
+        'contexto-ativo-divergente',
+        'O contexto ativo difere do contexto confirmado para a exclusão em lote.',
+        {},
+        409,
+      )
+    }
+
+    const idsUnicos = new Set(ids)
+    const totalEncontradas = transacoes.filter((transacao) => idsUnicos.has(transacao.id)).length
+    if (totalEncontradas !== idsUnicos.size) {
+      throw new ErroApi('transacao-nao-encontrada', 'A transação não foi encontrada.', {}, 404)
+    }
+
+    removerTransacoes(idsUnicos)
   }
 
   async obterDashboard(mes = mesAtual()): Promise<DashboardResumo> {

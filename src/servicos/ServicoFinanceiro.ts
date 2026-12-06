@@ -17,6 +17,8 @@ import type {
   Transacao,
 } from '../tipos/financeiro'
 
+export const LIMITE_EXCLUSAO_TRANSACOES_EM_LOTE = 1000
+
 export interface ServicoFinanceiro {
   listarCategorias(): Promise<Categoria[]>
   criarCategoria(nome: string): Promise<Categoria>
@@ -26,6 +28,7 @@ export interface ServicoFinanceiro {
   criarTransacao(entrada: EntradaTransacao): Promise<Transacao>
   editarTransacao(transacaoId: string, entrada: EntradaTransacao): Promise<Transacao>
   excluirTransacao(transacaoId: string): Promise<void>
+  excluirTransacoesEmLote(ids: string[], contextoIdEsperado: string, usuarioIdEsperado: string): Promise<void>
   obterDashboard(mes?: string): Promise<DashboardResumo>
   listarOrcamentos(mes?: string): Promise<ResumoOrcamentos>
   criarOrcamento(entrada: EntradaOrcamento): Promise<Orcamento>

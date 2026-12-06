@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import usuario from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from '../App'
 import { ProvedorAutenticacao } from '../autenticacao/ProvedorAutenticacao'
@@ -32,12 +32,10 @@ async function entrarECriarContexto(pessoa: ReturnType<typeof usuario.setup>) {
 describe('colaboração do contexto compartilhado', () => {
   beforeEach(() => {
     reiniciarAutenticacaoMock()
-    vi.restoreAllMocks()
   })
 
   it('envia, reenvia e cancela convite de colaborador', async () => {
     const pessoa = usuario.setup()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderizar()
     await entrarECriarContexto(pessoa)
 
@@ -50,8 +48,10 @@ describe('colaboração do contexto compartilhado', () => {
     await pessoa.click(screen.getByRole('button', { name: 'Reenviar' }))
     expect(await screen.findByText('Convite reenviado.')).toBeInTheDocument()
     await pessoa.click(screen.getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar convite?' })
+    await pessoa.click(within(modal).getByRole('button', { name: 'Cancelar convite' }))
     expect(await screen.findByText('Convite cancelado.')).toBeInTheDocument()
-    expect(screen.getAllByText(/cancelado/i).length).toBeGreaterThan(1)
+    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
   })
 
   it('cadastra dependentes passivo e com acesso de leitura', async () => {

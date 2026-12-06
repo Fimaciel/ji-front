@@ -62,9 +62,19 @@ export const esquemaCadastro = z.object({
       message: 'Digite uma data de nascimento válida.',
     }),
   email: esquemaEmail,
+  confirmarEmail: z.string().trim().min(1, 'Confirme seu e-mail.').email('Digite um e-mail válido.'),
   senha: esquemaSenha,
+  confirmarSenha: z.string().min(1, 'Confirme sua senha.'),
   aceitouTermos: z.boolean().refine(Boolean, 'Aceite os Termos de uso e a Política de privacidade.'),
 })
+  .refine((dados) => dados.email === dados.confirmarEmail, {
+    message: 'Os e-mails precisam ser iguais.',
+    path: ['confirmarEmail'],
+  })
+  .refine((dados) => dados.senha === dados.confirmarSenha, {
+    message: 'As senhas precisam ser iguais.',
+    path: ['confirmarSenha'],
+  })
 
 export const esquemaLogin = z.object({
   email: esquemaEmail,

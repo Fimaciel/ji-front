@@ -28,7 +28,7 @@ export function TelaRecuperarSenha() {
     formState: { errors, isSubmitting },
   } = useForm<DadosRecuperacao>({
     resolver: zodResolver(esquemaRecuperacao),
-    defaultValues: { email: 'filipe.lopes@email.com' },
+    defaultValues: { email: '' },
   })
 
   useEffect(() => {
